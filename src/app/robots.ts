@@ -1,4 +1,5 @@
 import type { MetadataRoute } from 'next';
+import { SITE_URL } from '@/lib/site';
 
 export default function robots(): MetadataRoute.Robots {
     return {
@@ -8,12 +9,7 @@ export default function robots(): MetadataRoute.Robots {
                 allow: '/',
                 disallow: ['/admin/', '/api/', '/auth/'],
             },
-            {
-                userAgent: 'Googlebot',
-                allow: '/',
-                disallow: ['/admin/', '/api/', '/auth/'],
-            },
         ],
-        sitemap: 'https://oryizon.com/sitemap.xml',
+        sitemap: `${SITE_URL}/sitemap.xml`,
     };
 }

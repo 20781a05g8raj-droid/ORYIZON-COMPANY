@@ -177,12 +177,14 @@ export function ProductCard({ product, priority = false }: ProductCardProps) {
                                 )}
                             </div>
 
-                            <button
+                            <span
                                 className={`w-full py-2 sm:py-3 rounded-lg sm:rounded-xl flex items-center justify-center gap-1 sm:gap-2 font-bold tracking-wide transition-all duration-300 active:scale-95 ${theme.buttonBase}`}
                             >
                                 <ShoppingCart className="drop-shadow-md w-3.5 h-3.5 sm:w-4 sm:h-4" />
-                                <span className="drop-shadow-md text-[10px] sm:text-xs md:text-sm">ADD TO CART</span>
-                            </button>
+                                <span className="drop-shadow-md text-[10px] sm:text-xs md:text-sm">
+                                    {product.in_stock ? 'ADD TO CART' : 'VIEW PACK'}
+                                </span>
+                            </span>
                         </div>
                     </div>
                 </Link>

@@ -49,7 +49,7 @@ export const blogPosts: BlogPost[] = [
         <span class="text-2xl">💡</span>
         <h3 class="font-heading text-xl font-semibold text-[var(--color-primary-dark)]">Quick Answer: What happens if I take Moringa everyday?</h3>
     </div>
-    <p class="mb-0 text-[var(--color-text)] leading-relaxed">Taking <a href="/products/organic-moringa-powder" class="text-[var(--color-primary)] font-semibold hover:underline">organic Moringa powder</a> daily can significantly boost your energy levels, improve digestion, strengthen immunity, and support healthy blood sugar levels. Its high antioxidant content fights chronic inflammation, while its rich nutrient profile — containing over 90 essential nutrients — promotes radiant skin, stronger hair, and overall vitality.</p>
+    <p class="mb-0 text-[var(--color-text)] leading-relaxed">Taking <a href="/products/organic-moringa-powder-250g" class="text-[var(--color-primary)] font-semibold hover:underline">organic Moringa powder</a> daily can significantly boost your energy levels, improve digestion, strengthen immunity, and support healthy blood sugar levels. Its high antioxidant content fights chronic inflammation, while its rich nutrient profile — containing over 90 essential nutrients — promotes radiant skin, stronger hair, and overall vitality.</p>
 </div>
 
 <img src="/images/blog/moringa-hero.png" alt="Organic Moringa Powder with fresh moringa leaves and ORYIZON packaging" class="w-full h-auto rounded-2xl my-8 shadow-lg" />
@@ -157,7 +157,7 @@ export const blogPosts: BlogPost[] = [
             <h3 class="font-heading text-xl font-bold text-[var(--color-primary)]">Improves Stomach Health & Digestion</h3>
         </div>
         <p class="leading-relaxed mb-3">Suffering from bloating, constipation, or IBS? Moringa might be your answer. Its <strong>high fiber content</strong> (over 19g per 100g) acts as a natural digestive aid, promoting healthy bowel movements and gut microbiome balance.</p>
-        <p class="leading-relaxed text-[var(--color-text-light)]">Additionally, Moringa's antibacterial and antimicrobial properties help inhibit the growth of harmful pathogens in the gut, including <em>H. pylori</em> — the bacteria responsible for gastric ulcers. Try our <a href="/products/moringa-herbal-tea" class="text-[var(--color-primary)] font-semibold hover:underline">Moringa Herbal Tea</a> for a soothing digestive experience.</p>
+        <p class="leading-relaxed text-[var(--color-text-light)]">Additionally, Moringa's antibacterial and antimicrobial properties help inhibit the growth of harmful pathogens in the gut, including <em>H. pylori</em> — the bacteria responsible for gastric ulcers. Try our <a href="/products/organic-moringa-powder-100g" class="text-[var(--color-primary)] font-semibold hover:underline">100g Organic Moringa Powder</a> stirred into warm water for a soothing digestive routine.</p>
     </div>
 
     <div class="bg-white rounded-2xl p-6 sm:p-8 shadow-sm border border-gray-100 hover:shadow-md transition-shadow">
@@ -171,7 +171,7 @@ export const blogPosts: BlogPost[] = [
             <li class="flex items-start gap-2"><span class="text-[var(--color-primary)] font-bold">→</span> Athletes requiring bone density support</li>
             <li class="flex items-start gap-2"><span class="text-[var(--color-primary)] font-bold">→</span> Elderly individuals seeking to maintain bone strength</li>
         </ul>
-        <p class="leading-relaxed text-[var(--color-text-light)]">Its anti-inflammatory properties also help manage symptoms of arthritis and joint pain. For a convenient daily dose, try our <a href="/products/moringa-capsules" class="text-[var(--color-primary)] font-semibold hover:underline">Moringa Capsules</a>.</p>
+        <p class="leading-relaxed text-[var(--color-text-light)]">Its anti-inflammatory properties also help manage symptoms of arthritis and joint pain. For a convenient daily dose, try our <a href="/products/organic-moringa-powder-250g" class="text-[var(--color-primary)] font-semibold hover:underline">250g Organic Moringa Powder</a>.</p>
     </div>
 
     <div class="bg-white rounded-2xl p-6 sm:p-8 shadow-sm border border-gray-100 hover:shadow-md transition-shadow">
@@ -195,7 +195,7 @@ export const blogPosts: BlogPost[] = [
             <li class="flex items-start gap-2"><span class="text-[var(--color-primary)] font-bold">✦</span> Stronger, shinier hair with less breakage</li>
             <li class="flex items-start gap-2"><span class="text-[var(--color-primary)] font-bold">✦</span> Faster wound healing and cell regeneration</li>
         </ul>
-        <p class="leading-relaxed text-[var(--color-text-light)]">Explore more about this in our detailed guide: <a href="/blog/moringa-skin-hair-benefits" class="text-[var(--color-primary)] font-semibold hover:underline">Moringa for Skin & Hair: Natural Beauty Secret →</a></p>
+        <p class="leading-relaxed text-[var(--color-text-light)]">Explore practical recipes in our daily guide: <a href="/blog/how-to-include-moringa-in-your-daily-diet" class="text-[var(--color-primary)] font-semibold hover:underline">15+ Ways to Include Moringa in Your Daily Diet →</a></p>
     </div>
 
 </div>
@@ -322,13 +322,13 @@ export const blogPosts: BlogPost[] = [
         <p class="mb-6 text-white/90 text-lg leading-relaxed">Experience the purest, 100% organic Moringa powder sourced directly from the Himalayas. Trusted by over 1,200+ happy customers across India & Nepal.</p>
         <div class="flex flex-wrap gap-3">
             <a href="/products/organic-moringa-powder-250g" class="inline-block bg-white text-[var(--color-primary)] font-bold py-3 px-8 rounded-full shadow-lg hover:shadow-xl hover:scale-105 transition-all duration-300">
-                Shop 250g Powder (₹299)
+                Shop 250g Powder
             </a>
             <a href="/products/organic-moringa-powder-500g" class="inline-block bg-emerald-800 text-white font-bold py-3 px-8 rounded-full shadow-lg hover:shadow-xl hover:scale-105 transition-all duration-300">
-                Shop 500g Combo (₹549)
+                Shop 500g Combo
             </a>
-            <a href="/products/moringa-capsules" class="inline-block bg-white/20 text-white font-bold py-3 px-8 rounded-full border border-white/30 hover:bg-white/30 hover:scale-105 transition-all duration-300">
-                Try Moringa Capsules
+            <a href="/products/organic-moringa-powder-100g" class="inline-block bg-white/20 text-white font-bold py-3 px-8 rounded-full border border-white/30 hover:bg-white/30 hover:scale-105 transition-all duration-300">
+                100g Trial Pack
             </a>
         </div>
     </div>
@@ -360,11 +360,11 @@ export const blogPosts: BlogPost[] = [
     </div>
     <div class="border border-gray-200 rounded-xl p-5 hover:shadow-sm transition-shadow">
         <h4 class="font-heading font-bold text-lg mb-2">Is Moringa powder safe for children?</h4>
-        <p class="text-[var(--color-text-light)] leading-relaxed">Moringa powder is generally not recommended for children under 12. Our <a href="/products/moringa-herbal-tea" class="text-[var(--color-primary)] font-semibold hover:underline">Moringa Herbal Tea</a> is suitable for children over 6 in small amounts.</p>
+        <p class="text-[var(--color-text-light)] leading-relaxed">Moringa powder is generally intended for adults and children over 12. For younger children, please consult your pediatrician before introducing <a href="/products/organic-moringa-powder-100g" class="text-[var(--color-primary)] font-semibold hover:underline">Organic Moringa Powder</a>.</p>
     </div>
     <div class="border border-gray-200 rounded-xl p-5 hover:shadow-sm transition-shadow">
-        <h4 class="font-heading font-bold text-lg mb-2">Which is better: Moringa powder or capsules?</h4>
-        <p class="text-[var(--color-text-light)] leading-relaxed">Both deliver the same benefits. <a href="/products/organic-moringa-powder" class="text-[var(--color-primary)] font-semibold hover:underline">Moringa Powder</a> is more versatile for cooking and smoothies, while <a href="/products/moringa-capsules" class="text-[var(--color-primary)] font-semibold hover:underline">Moringa Capsules</a> are perfect for on-the-go convenience. Read our <a href="/blog/moringa-vs-spirulina-comparison" class="text-[var(--color-primary)] hover:underline">comparison guide</a> for deeper insights.</p>
+        <h4 class="font-heading font-bold text-lg mb-2">Which pack size should I choose first?</h4>
+        <p class="text-[var(--color-text-light)] leading-relaxed">Start with our <a href="/products/organic-moringa-powder-100g" class="text-[var(--color-primary)] font-semibold hover:underline">100g Trial Pack</a>, or choose the <a href="/products/organic-moringa-powder-250g" class="text-[var(--color-primary)] font-semibold hover:underline">250g Best Seller</a> for daily use. Read our <a href="/blog/moringa-water-on-empty-stomach-benefits" class="text-[var(--color-primary)] hover:underline">morning routine guide</a> for dosage tips.</p>
     </div>
 </div>
 
@@ -379,9 +379,9 @@ export const blogPosts: BlogPost[] = [
 <div class="bg-gradient-to-r from-[var(--color-cream)] to-white p-6 sm:p-8 rounded-2xl my-8 border border-[var(--color-secondary)]/30 text-center">
     <p class="text-xl font-heading font-bold mb-4 text-[var(--color-primary-dark)]">🌿 Start Your Wellness Journey Today</p>
     <div class="flex flex-wrap justify-center gap-3">
-        <a href="/products/organic-moringa-powder" class="inline-block bg-[var(--color-primary)] text-white font-bold py-3 px-6 rounded-full hover:shadow-lg hover:scale-105 transition-all duration-300">Moringa Powder →</a>
-        <a href="/products/moringa-capsules" class="inline-block bg-[var(--color-primary-dark)] text-white font-bold py-3 px-6 rounded-full hover:shadow-lg hover:scale-105 transition-all duration-300">Moringa Capsules →</a>
-        <a href="/products/moringa-herbal-tea" class="inline-block bg-[var(--color-accent)] text-white font-bold py-3 px-6 rounded-full hover:shadow-lg hover:scale-105 transition-all duration-300">Moringa Tea →</a>
+        <a href="/products/organic-moringa-powder-100g" class="inline-block bg-[var(--color-primary-dark)] text-white font-bold py-3 px-6 rounded-full hover:shadow-lg hover:scale-105 transition-all duration-300">100g Trial Pack →</a>
+        <a href="/products/organic-moringa-powder-250g" class="inline-block bg-[var(--color-primary)] text-white font-bold py-3 px-6 rounded-full hover:shadow-lg hover:scale-105 transition-all duration-300">250g Best Seller →</a>
+        <a href="/products/organic-moringa-powder-500g" class="inline-block bg-[var(--color-accent)] text-white font-bold py-3 px-6 rounded-full hover:shadow-lg hover:scale-105 transition-all duration-300">500g Value Pack →</a>
     </div>
 </div>
 

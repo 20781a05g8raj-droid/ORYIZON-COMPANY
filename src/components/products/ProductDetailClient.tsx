@@ -6,13 +6,12 @@ import { motion, AnimatePresence } from 'framer-motion';
 import Image from 'next/image';
 import Link from 'next/link';
 import {
-    Star, Minus, Plus, ShoppingCart, Heart, Share2,
-    Truck, RotateCcw, Loader2,
+    Star, Minus, Plus, ShoppingCart, Share2,
+    Truck, RotateCcw,
     Menu, X, Search, Maximize2, ShieldCheck, Zap, Leaf,
-    Sparkles, CheckCircle2
+    Sparkles, CheckCircle2, MapPin
 } from 'lucide-react';
 import { getProductBySlug, getProducts } from '@/lib/api/products';
-import { getProductBySlug as getLocalProductBySlug } from '@/data/products';
 import { formatPrice, calculateDiscount } from '@/lib/utils';
 import { useCartStore } from '@/store/cartStore';
 import { Button } from '@/components/ui/Button';
@@ -24,26 +23,47 @@ import { NAV_ITEMS, SITE_CONFIG } from '@/lib/constants';
 
 interface ProductDetailClientProps {
     initialSlug?: string;
+    initialProduct?: ProductWithVariants;
+    initialRelatedProducts?: ProductWithVariants[];
+    initialReviews?: ProductReview[];
+    packOptions?: ProductWithVariants[];
 }
 
-export function ProductDetailClient({ initialSlug }: ProductDetailClientProps) {
+function getPackShortLabel(slug: string, name: string): string {
+    const s = `${slug} ${name}`.toLowerCase();
+    if (s.includes('500g') || s.includes('2x')) return '500g (2×250g)';
+    if (s.includes('250g')) return '250g Pack';
+    if (s.includes('100g')) return '100g Pack';
+    return name;
+}
+
+export function ProductDetailClient({
+    initialSlug,
+    initialProduct,
+    initialRelatedProducts,
+    initialReviews,
+    packOptions = [],
+}: ProductDetailClientProps) {
     const params = useParams();
     const router = useRouter();
     const slug = (initialSlug || (params?.slug as string)) || '';
 
-    const [product, setProduct] = useState<ProductWithVariants | null>(null);
-    const [localImages, setLocalImages] = useState<string[]>([]);
-    const [relatedProducts, setRelatedProducts] = useState<ProductWithVariants[]>([]);
-    const [loading, setLoading] = useState(true);
-    const [selectedVariant, setSelectedVariant] = useState<ProductVariant | null>(null);
+    const [product, setProduct] = useState<ProductWithVariants | null>(initialProduct || null);
+    const [relatedProducts, setRelatedProducts] = useState<ProductWithVariants[]>(
+        initialRelatedProducts || []
+    );
+    const [loading, setLoading] = useState(!initialProduct);
+    const [selectedVariant, setSelectedVariant] = useState<ProductVariant | null>(() => {
+        const variants = initialProduct?.product_variants || [];
+        if (variants.length === 0) return null;
+        return [...variants].sort((a, b) => Number(a.price) - Number(b.price))[0];
+    });
     const [quantity, setQuantity] = useState(1);
     const [activeTab, setActiveTab] = useState('benefits');
     const [activeImage, setActiveImage] = useState(0);
-    const [reviews, setReviews] = useState<ProductReview[]>([]);
+    const [reviews, setReviews] = useState<ProductReview[]>(initialReviews || []);
     const [isReviewModalOpen, setIsReviewModalOpen] = useState(false);
-    const [isReviewsLoading, setIsReviewsLoading] = useState(true);
 
-    // D2C Navigation & Modal state
     const [isMobileMenuOpen, setIsMobileMenuOpen] = useState(false);
     const [isZoomOpen, setIsZoomOpen] = useState(false);
 
@@ -57,74 +77,46 @@ export function ProductDetailClient({ initialSlug }: ProductDetailClientProps) {
     const cartItemCount = mounted ? getTotalItems() : 0;
 
     useEffect(() => {
+        if (initialProduct) return;
+
         const fetchProductData = async () => {
             if (!slug) return;
-            // 1. Fetch current product from API (Database)
-            const foundProduct = await getProductBySlug(slug);
-
-            // 2. Fetch local product for static images override
-            const localProduct = getLocalProductBySlug(slug);
-            if (localProduct && localProduct.images) {
-                setLocalImages(localProduct.images);
-            }
-
-            if (foundProduct) {
-                setProduct(foundProduct);
-                // Default variant logic: Prioritize 100g -> Lowest Price -> First
-                if (foundProduct.product_variants && foundProduct.product_variants.length > 0) {
-                    const variant100g = foundProduct.product_variants.find(v =>
-                        v.name.toLowerCase().includes('100g') ||
-                        v.name.toLowerCase().includes('100 g')
-                    );
-
-                    if (variant100g) {
-                        setSelectedVariant(variant100g);
-                    } else {
-                        try {
-                            const sortedVariants = [...foundProduct.product_variants].sort((a, b) =>
-                                Number(a.price) - Number(b.price)
-                            );
-                            setSelectedVariant(sortedVariants[0]);
-                        } catch {
-                            setSelectedVariant(foundProduct.product_variants[0]);
-                        }
+            try {
+                const foundProduct = await getProductBySlug(slug);
+                if (foundProduct) {
+                    setProduct(foundProduct);
+                    if (foundProduct.product_variants && foundProduct.product_variants.length > 0) {
+                        const sortedVariants = [...foundProduct.product_variants].sort(
+                            (a, b) => Number(a.price) - Number(b.price)
+                        );
+                        setSelectedVariant(sortedVariants[0]);
                     }
+                    const [allProducts, reviewStats, productReviews] = await Promise.all([
+                        getProducts(),
+                        getAllProductReviewStats(),
+                        getProductReviews(foundProduct.id),
+                    ]);
+                    setReviews(productReviews);
+                    const related = allProducts
+                        .filter((p) => p.id !== foundProduct.id)
+                        .slice(0, 3)
+                        .map((p) => {
+                            const realStat = reviewStats[p.id];
+                            return {
+                                ...p,
+                                rating: realStat ? realStat.rating : p.rating || 0,
+                                review_count: realStat ? realStat.count : p.review_count || 0,
+                            };
+                        });
+                    setRelatedProducts(related);
                 }
-
-                // 2. Fetch related products & real review stats
-                const [allProducts, reviewStats] = await Promise.all([
-                    getProducts(),
-                    getAllProductReviewStats()
-                ]);
-                const related = allProducts
-                    .filter(p => p.id !== foundProduct.id)
-                    .slice(0, 3)
-                    .map(p => {
-                        const realStat = reviewStats[p.id];
-                        return {
-                            ...p,
-                            rating: realStat ? realStat.rating : (p.rating || 0),
-                            review_count: realStat ? realStat.count : (p.review_count || 0)
-                        };
-                    });
-                setRelatedProducts(related);
+            } finally {
+                setLoading(false);
             }
-            setLoading(false);
-        };
-
-        const fetchReviews = async () => {
-            if (!slug) return;
-            const foundProduct = await getProductBySlug(slug);
-            if (foundProduct) {
-                const productReviews = await getProductReviews(foundProduct.id);
-                setReviews(productReviews);
-            }
-            setIsReviewsLoading(false);
         };
 
         fetchProductData();
-        fetchReviews();
-    }, [slug]);
+    }, [slug, initialProduct]);
 
     const refreshReviews = async () => {
         if (product) {
@@ -135,8 +127,8 @@ export function ProductDetailClient({ initialSlug }: ProductDetailClientProps) {
 
     if (loading) {
         return (
-            <div className="min-h-screen pt-32 flex items-center justify-center bg-white" suppressHydrationWarning>
-                <Loader2 className="w-8 h-8 animate-spin text-emerald-600" />
+            <div className="min-h-screen pt-32 flex items-center justify-center bg-white">
+                <p className="text-neutral-600">Loading product...</p>
             </div>
         );
     }
@@ -146,121 +138,113 @@ export function ProductDetailClient({ initialSlug }: ProductDetailClientProps) {
             <div className="min-h-screen pt-32 flex items-center justify-center bg-white" suppressHydrationWarning>
                 <div className="text-center px-4">
                     <h1 className="font-heading text-3xl font-bold mb-4">Product Not Found</h1>
-                    <Link href="/products">
-                        <Button variant="primary">View All Products</Button>
+                    <Link
+                        href="/products"
+                        className="inline-flex items-center justify-center px-6 py-3 rounded-lg bg-[var(--color-primary)] text-white font-medium hover:bg-[var(--color-primary-dark)] transition-colors"
+                    >
+                        View All Products
                     </Link>
                 </div>
             </div>
         );
     }
 
-    // Determine images: Prioritize DB images, fallback to Local
-    let images: string[] = [];
-    if (product.images && product.images.length > 0) {
-        images = product.images.map(img => {
-            const sanitized = img.replace(/ /g, '-');
-            if (sanitized.startsWith('http') || sanitized.startsWith('/')) return sanitized;
-            return `/images/products/${sanitized}`;
-        });
-    } else if (localImages.length > 0) {
-        images = localImages;
-    }
+    const images: string[] =
+        product.images && product.images.length > 0
+            ? product.images.map((img) => {
+                  const sanitized = img.replace(/ /g, '-');
+                  if (sanitized.startsWith('http') || sanitized.startsWith('/')) return sanitized;
+                  return `/images/products/${sanitized}`;
+              })
+            : ['/images/products/product-1.png'];
 
     const benefits = product.benefits || [];
     const ingredients = product.ingredients || [];
     const certifications = product.certifications || [];
     const variants = product.product_variants || [];
 
-    // Helper for display price
     const currentPrice = selectedVariant ? Number(selectedVariant.price) : Number(product.price);
     const originalPrice = selectedVariant?.original_price
         ? Number(selectedVariant.original_price)
-        : (product.original_price ? Number(product.original_price) : 0);
-
-    const discount = originalPrice > 0
-        ? calculateDiscount(originalPrice, currentPrice)
+        : product.original_price
+        ? Number(product.original_price)
         : 0;
+
+    const discount =
+        originalPrice > currentPrice ? calculateDiscount(originalPrice, currentPrice) : 0;
 
     const isOutOfStock = selectedVariant ? !selectedVariant.in_stock : !product.in_stock;
 
-    const handleAddToCart = () => {
-        if (isOutOfStock) return;
-
+    const buildCartPayload = () => {
         const cartItemProduct = {
             id: product.id,
             name: product.name,
             price: Number(product.price),
             originalPrice: product.original_price ? Number(product.original_price) : undefined,
-            images: images,
+            images,
             category: product.category,
             slug: product.slug,
         };
 
-        const cartItemVariant = selectedVariant ? {
-            id: selectedVariant.id,
-            name: selectedVariant.name,
-            weight: (selectedVariant as unknown as { weight?: string })?.weight || 'Standard',
-            price: Number(selectedVariant.price),
-            originalPrice: selectedVariant.original_price ? Number(selectedVariant.original_price) : undefined,
-            inStock: selectedVariant.in_stock
-        } : {
-            id: product.id,
-            name: product.name,
-            weight: 'Standard',
-            price: Number(product.price),
-            originalPrice: product.original_price ? Number(product.original_price) : undefined,
-            inStock: product.in_stock
-        };
+        const cartItemVariant = selectedVariant
+            ? {
+                  id: selectedVariant.id,
+                  name: selectedVariant.name,
+                  weight: (selectedVariant as unknown as { weight?: string })?.weight || 'Standard',
+                  price: Number(selectedVariant.price),
+                  originalPrice: selectedVariant.original_price
+                      ? Number(selectedVariant.original_price)
+                      : undefined,
+                  inStock: selectedVariant.in_stock,
+              }
+            : {
+                  id: product.id,
+                  name: product.name,
+                  weight: 'Standard',
+                  price: Number(product.price),
+                  originalPrice: product.original_price ? Number(product.original_price) : undefined,
+                  inStock: product.in_stock,
+              };
 
-        addItem(cartItemProduct as unknown as Parameters<typeof addItem>[0], cartItemVariant as unknown as Parameters<typeof addItem>[1], quantity);
+        return { cartItemProduct, cartItemVariant };
+    };
+
+    const handleAddToCart = () => {
+        if (isOutOfStock) return;
+        const { cartItemProduct, cartItemVariant } = buildCartPayload();
+        addItem(
+            cartItemProduct as unknown as Parameters<typeof addItem>[0],
+            cartItemVariant as unknown as Parameters<typeof addItem>[1],
+            quantity
+        );
         openCart();
     };
 
     const handleBuyNow = () => {
         if (isOutOfStock) return;
-
-        const cartItemProduct = {
-            id: product.id,
-            name: product.name,
-            price: Number(product.price),
-            originalPrice: product.original_price ? Number(product.original_price) : undefined,
-            images: images,
-            category: product.category,
-            slug: product.slug,
-        };
-
-        const cartItemVariant = selectedVariant ? {
-            id: selectedVariant.id,
-            name: selectedVariant.name,
-            weight: (selectedVariant as unknown as { weight?: string })?.weight || 'Standard',
-            price: Number(selectedVariant.price),
-            originalPrice: selectedVariant.original_price ? Number(selectedVariant.original_price) : undefined,
-            inStock: selectedVariant.in_stock
-        } : {
-            id: product.id,
-            name: product.name,
-            weight: 'Standard',
-            price: Number(product.price),
-            originalPrice: product.original_price ? Number(product.original_price) : undefined,
-            inStock: product.in_stock
-        };
-
-        addItem(cartItemProduct as unknown as Parameters<typeof addItem>[0], cartItemVariant as unknown as Parameters<typeof addItem>[1], quantity);
+        const { cartItemProduct, cartItemVariant } = buildCartPayload();
+        addItem(
+            cartItemProduct as unknown as Parameters<typeof addItem>[0],
+            cartItemVariant as unknown as Parameters<typeof addItem>[1],
+            quantity
+        );
         router.push('/checkout');
     };
+
+    const totalReviewCount = reviews.length > 0 ? reviews.length : product.review_count || 0;
+    const averageRating =
+        reviews.length > 0
+            ? (reviews.reduce((acc, r) => acc + r.rating, 0) / reviews.length).toFixed(1)
+            : totalReviewCount > 0 && product.rating
+            ? Number(product.rating).toFixed(1)
+            : null;
 
     const tabs = [
         { id: 'benefits', label: 'Benefits' },
         { id: 'ingredients', label: 'Ingredients' },
         { id: 'howtouse', label: 'How to Use' },
-        { id: 'reviews', label: `Reviews (${reviews.length > 0 ? reviews.length : 0})` },
+        { id: 'reviews', label: `Reviews (${totalReviewCount})` },
     ];
-
-    const averageRating = reviews.length > 0
-        ? (reviews.reduce((acc, r) => acc + r.rating, 0) / reviews.length).toFixed(1)
-        : (product.rating ? Number(product.rating).toFixed(1) : '4.8');
-
-    const totalReviewCount = reviews.length > 0 ? reviews.length : (product.review_count || 124);
 
     return (
         <div className="min-h-screen bg-white text-neutral-900 selection:bg-emerald-100 selection:text-emerald-900" suppressHydrationWarning>
@@ -282,6 +266,7 @@ export function ProductDetailClient({ initialSlug }: ProductDetailClientProps) {
                         onClick={() => setIsZoomOpen(false)}
                     >
                         <button
+                            type="button"
                             onClick={() => setIsZoomOpen(false)}
                             aria-label="Close zoomed image"
                             className="absolute top-5 right-5 w-11 h-11 bg-white/20 hover:bg-white/30 text-white rounded-full flex items-center justify-center transition-colors z-10"
@@ -294,6 +279,7 @@ export function ProductDetailClient({ initialSlug }: ProductDetailClientProps) {
                                     src={images[activeImage]}
                                     alt={product.name}
                                     fill
+                                    sizes="(max-width: 768px) 100vw, 672px"
                                     className="object-contain"
                                     priority
                                 />
@@ -330,11 +316,13 @@ export function ProductDetailClient({ initialSlug }: ProductDetailClientProps) {
                                             src="/images/oryizon-logo.png"
                                             alt={SITE_CONFIG.name}
                                             fill
+                                            sizes="112px"
                                             className="object-contain"
                                         />
                                     </div>
                                 </Link>
                                 <button
+                                    type="button"
                                     onClick={() => setIsMobileMenuOpen(false)}
                                     aria-label="Close Menu"
                                     className="w-11 h-11 rounded-full hover:bg-gray-100 flex items-center justify-center text-gray-700"
@@ -370,35 +358,31 @@ export function ProductDetailClient({ initialSlug }: ProductDetailClientProps) {
                 )}
             </AnimatePresence>
 
-            {/* ======================================================== */}
-            {/* 1. TOP ANNOUNCEMENT BAR (Height 32px-40px, 3 equal cols) */}
-            {/* ======================================================== */}
+            {/* 1. TOP ANNOUNCEMENT BAR */}
             <div className="h-[36px] bg-[#1A3009] text-white border-b border-white/10 w-full overflow-hidden">
                 <div className="max-w-7xl mx-auto h-full px-2 sm:px-4 grid grid-cols-3 items-center text-center text-[10px] sm:text-[11px] md:text-[12px] font-semibold tracking-wide uppercase divide-x divide-white/10">
                     <div className="flex items-center justify-center gap-1 sm:gap-1.5 px-1 truncate">
                         <Truck className="w-3.5 h-3.5 sm:w-4 sm:h-4 text-[#EAB308] shrink-0" />
-                        <span className="truncate">Free Shipping</span>
+                        <span className="truncate">Free Shipping Over ₹499</span>
                     </div>
                     <div className="flex items-center justify-center gap-1 sm:gap-1.5 px-1 truncate">
                         <CheckCircle2 className="w-3.5 h-3.5 sm:w-4 sm:h-4 text-[#EAB308] shrink-0" />
-                        <span className="truncate">Feature Guarantee</span>
+                        <span className="truncate">7-Day Guarantee</span>
                     </div>
                     <div className="flex items-center justify-center gap-1 sm:gap-1.5 px-1 truncate">
                         <ShieldCheck className="w-3.5 h-3.5 sm:w-4 sm:h-4 text-[#EAB308] shrink-0" />
-                        <span className="truncate">100% Secure</span>
+                        <span className="truncate">Lab Tested Purity</span>
                     </div>
                 </div>
             </div>
 
-            {/* ======================================================== */}
-            {/* 2. NAVIGATION HEADER (Sticky top bar with left hamburger, */}
-            {/*    center logo, right search + cart icon with badge)     */}
-            {/* ======================================================== */}
+            {/* 2. UNIFIED NAVIGATION HEADER (Full desktop links + mobile hamburger) */}
             <header className="sticky top-0 z-40 bg-white/95 backdrop-blur-md border-b border-neutral-100 shadow-sm transition-all">
-                <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 h-14 sm:h-16 flex items-center justify-between">
-                    {/* Left: Accessible Hamburger Menu */}
-                    <div className="flex items-center">
+                <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 h-14 sm:h-16 flex items-center justify-between gap-4">
+                    {/* Mobile Hamburger (hidden on lg desktop) */}
+                    <div className="flex items-center lg:hidden">
                         <button
+                            type="button"
                             onClick={() => setIsMobileMenuOpen(true)}
                             aria-label="Open Navigation Menu"
                             className="w-11 h-11 -ml-2 rounded-xl flex items-center justify-center text-neutral-800 hover:bg-neutral-100 active:scale-95 transition-all"
@@ -407,21 +391,35 @@ export function ProductDetailClient({ initialSlug }: ProductDetailClientProps) {
                         </button>
                     </div>
 
-                    {/* Center: Brand Logo */}
-                    <Link href="/" className="flex items-center justify-center group py-1">
+                    {/* Brand Logo */}
+                    <Link href="/" className="flex items-center justify-center group py-1 shrink-0">
                         <div className="relative w-28 h-8 sm:w-36 sm:h-10 transition-transform group-hover:scale-105">
                             <Image
                                 src="/images/oryizon-logo.png"
                                 alt={SITE_CONFIG.name}
                                 fill
+                                sizes="144px"
                                 className="object-contain"
                                 priority
                             />
                         </div>
                     </Link>
 
+                    {/* Desktop Navigation Links */}
+                    <nav aria-label="Primary navigation" className="hidden lg:flex items-center gap-8">
+                        {NAV_ITEMS.map((item) => (
+                            <Link
+                                key={item.href}
+                                href={item.href}
+                                className="font-heading text-sm font-semibold tracking-wide text-neutral-800 hover:text-[var(--color-primary)] transition-colors py-2"
+                            >
+                                {item.label}
+                            </Link>
+                        ))}
+                    </nav>
+
                     {/* Right: Search + Cart */}
-                    <div className="flex items-center gap-1">
+                    <div className="flex items-center gap-1 shrink-0">
                         <Link
                             href="/products"
                             aria-label="Search Products"
@@ -430,6 +428,7 @@ export function ProductDetailClient({ initialSlug }: ProductDetailClientProps) {
                             <Search size={20} strokeWidth={2.2} />
                         </Link>
                         <button
+                            type="button"
                             onClick={openCart}
                             aria-label={`Shopping Cart with ${cartItemCount} items`}
                             className="w-11 h-11 -mr-2 rounded-xl relative flex items-center justify-center text-neutral-800 hover:bg-neutral-100 active:scale-95 transition-all"
@@ -446,26 +445,22 @@ export function ProductDetailClient({ initialSlug }: ProductDetailClientProps) {
             </header>
 
             {/* Breadcrumb row */}
-            <div className="bg-neutral-50/70 border-b border-neutral-100 py-2.5 px-4 sm:px-6 lg:px-8">
+            <nav aria-label="Breadcrumb" className="bg-neutral-50/70 border-b border-neutral-100 py-2.5 px-4 sm:px-6 lg:px-8">
                 <div className="max-w-7xl mx-auto flex items-center gap-2 text-[11px] uppercase tracking-wider font-semibold text-neutral-500 overflow-x-auto whitespace-nowrap scrollbar-hide">
                     <Link href="/" className="hover:text-emerald-800 transition-colors">Home</Link>
                     <span className="text-neutral-300">/</span>
                     <Link href="/products" className="hover:text-emerald-800 transition-colors">Products</Link>
                     <span className="text-neutral-300">/</span>
-                    <span className="text-neutral-900 truncate max-w-[200px]">{product.name}</span>
+                    <span className="text-neutral-900 truncate max-w-[260px]">{product.name}</span>
                 </div>
-            </div>
+            </nav>
 
             {/* Main Product Layout Container */}
-            <main className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-5 sm:py-8 lg:py-12">
+            <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-5 sm:py-8 lg:py-12">
                 <div className="grid grid-cols-1 lg:grid-cols-12 gap-8 lg:gap-12 items-start">
-
-                    {/* ======================================================== */}
-                    {/* 3. MEDIA GALLERY (Split Thumbnails Layout)                */}
-                    {/* ======================================================== */}
+                    {/* MEDIA GALLERY */}
                     <div className="lg:col-span-6 w-full">
                         <div className="flex flex-row gap-3 sm:gap-4 items-start">
-                            {/* Left Side: Vertical Stack of Thumbnails (3-4 images) */}
                             {images.length > 1 && (
                                 <div className="flex flex-col gap-2.5 shrink-0 max-h-[420px] sm:max-h-[480px] overflow-y-auto scrollbar-hide pr-1">
                                     {images.slice(0, 5).map((image, index) => {
@@ -473,11 +468,12 @@ export function ProductDetailClient({ initialSlug }: ProductDetailClientProps) {
                                         return (
                                             <button
                                                 key={index}
+                                                type="button"
                                                 onClick={() => setActiveImage(index)}
                                                 aria-label={`View product image ${index + 1}`}
                                                 className={`w-12 h-12 sm:w-14 sm:h-14 rounded-[8px] overflow-hidden p-0.5 transition-all min-w-[48px] min-h-[48px] flex items-center justify-center ${
                                                     isActive
-                                                        ? 'border-2 border-[#1A3009] ring-2 ring-[#1A3009]/15 shadow-sm scale-102'
+                                                        ? 'border-2 border-[#1A3009] ring-2 ring-[#1A3009]/15 shadow-sm'
                                                         : 'border border-neutral-200 opacity-75 hover:opacity-100 hover:border-neutral-300'
                                                 }`}
                                             >
@@ -486,6 +482,7 @@ export function ProductDetailClient({ initialSlug }: ProductDetailClientProps) {
                                                         src={image}
                                                         alt={`${product.name} thumbnail ${index + 1}`}
                                                         fill
+                                                        sizes="56px"
                                                         className="object-cover"
                                                     />
                                                 </div>
@@ -495,13 +492,13 @@ export function ProductDetailClient({ initialSlug }: ProductDetailClientProps) {
                                 </div>
                             )}
 
-                            {/* Right Side: Large Main Product Image Container */}
                             <div className="flex-1 relative aspect-square bg-[var(--color-cream)] rounded-[16px] overflow-hidden shadow-lg shadow-black/5 border border-neutral-100">
                                 {images[activeImage] ? (
                                     <Image
                                         src={images[activeImage]}
                                         alt={product.name}
                                         fill
+                                        sizes="(max-width: 1024px) 90vw, 520px"
                                         className="object-contain p-4 sm:p-6 transition-transform duration-500 hover:scale-105"
                                         priority
                                     />
@@ -511,7 +508,6 @@ export function ProductDetailClient({ initialSlug }: ProductDetailClientProps) {
                                     </div>
                                 )}
 
-                                {/* Discount Badge overlay */}
                                 {discount > 0 && (
                                     <div className="absolute top-3 left-3 z-10">
                                         <span className="px-2.5 py-1 bg-emerald-700 text-white text-[11px] font-bold rounded-full uppercase tracking-wide shadow-md">
@@ -520,8 +516,8 @@ export function ProductDetailClient({ initialSlug }: ProductDetailClientProps) {
                                     </div>
                                 )}
 
-                                {/* Floating Zoom / Expand Button */}
                                 <button
+                                    type="button"
                                     onClick={() => setIsZoomOpen(true)}
                                     aria-label="Expand image"
                                     className="absolute bottom-3 right-3 w-11 h-11 rounded-full bg-white/95 hover:bg-white text-neutral-700 hover:text-neutral-950 shadow-md flex items-center justify-center transition-all hover:scale-110 active:scale-95 z-10 border border-neutral-100"
@@ -532,51 +528,63 @@ export function ProductDetailClient({ initialSlug }: ProductDetailClientProps) {
                         </div>
                     </div>
 
-                    {/* ======================================================== */}
-                    {/* RIGHT COLUMN: Hierarchy 4 -> 8                          */}
-                    {/* ======================================================== */}
+                    {/* RIGHT COLUMN */}
                     <div className="lg:col-span-6 w-full flex flex-col">
-
-                        {/* ======================================================== */}
-                        {/* 4. PRODUCT META & PRICING                                */}
-                        {/* ======================================================== */}
                         <div className="space-y-2 mb-5">
-                            {/* Pill Badge */}
                             <div>
                                 <span className="inline-flex items-center px-2.5 py-0.5 rounded-full text-[10px] sm:text-[11px] font-bold tracking-wider uppercase bg-amber-100 text-amber-900 border border-amber-200">
-                                    ★ {product.featured ? 'BEST SELLER' : (product.category || 'BEST SELLER')}
+                                    ★ {product.featured ? 'BEST SELLER' : product.category || 'PURE ORGANIC'}
                                 </span>
                             </div>
 
-                            {/* Product Title */}
-                            <h1 className="font-heading font-bold text-[22px] sm:text-[24px] text-neutral-900 leading-tight">
+                            <h1 className="font-heading font-bold text-[24px] sm:text-[28px] text-neutral-900 leading-tight">
                                 {product.name}
                             </h1>
 
-                            {/* Rating Bar */}
+                            {/* Rating Bar (Truthful: computed from real reviews only) */}
                             <div className="flex items-center gap-2 pt-0.5">
-                                <div className="flex items-center gap-0.5">
-                                    {[...Array(5)].map((_, i) => (
-                                        <Star
-                                            key={i}
-                                            size={15}
-                                            className="text-amber-400 fill-amber-400"
-                                        />
-                                    ))}
-                                </div>
-                                <span className="text-xs sm:text-sm font-bold text-neutral-900">
-                                    {averageRating}
-                                </span>
-                                <button
-                                    onClick={() => {
-                                        setActiveTab('reviews');
-                                        const el = document.getElementById('product-tabs-section');
-                                        if (el) el.scrollIntoView({ behavior: 'smooth' });
-                                    }}
-                                    className="text-xs sm:text-sm text-neutral-600 underline underline-offset-2 hover:text-emerald-800 transition-colors"
-                                >
-                                    ({totalReviewCount} reviews)
-                                </button>
+                                {totalReviewCount > 0 && averageRating ? (
+                                    <>
+                                        <div className="flex items-center gap-0.5">
+                                            {[...Array(5)].map((_, i) => (
+                                                <Star
+                                                    key={i}
+                                                    size={15}
+                                                    className="text-amber-400 fill-amber-400"
+                                                />
+                                            ))}
+                                        </div>
+                                        <span className="text-xs sm:text-sm font-bold text-neutral-900">
+                                            {averageRating}
+                                        </span>
+                                        <button
+                                            type="button"
+                                            onClick={() => {
+                                                setActiveTab('reviews');
+                                                document
+                                                    .getElementById('product-tabs-section')
+                                                    ?.scrollIntoView({ behavior: 'smooth' });
+                                            }}
+                                            className="text-xs sm:text-sm text-neutral-600 underline underline-offset-2 hover:text-emerald-800 transition-colors"
+                                        >
+                                            ({totalReviewCount}{' '}
+                                            {totalReviewCount === 1 ? 'review' : 'reviews'})
+                                        </button>
+                                    </>
+                                ) : (
+                                    <button
+                                        type="button"
+                                        onClick={() => {
+                                            setActiveTab('reviews');
+                                            document
+                                                .getElementById('product-tabs-section')
+                                                ?.scrollIntoView({ behavior: 'smooth' });
+                                        }}
+                                        className="text-xs sm:text-sm text-emerald-800 underline underline-offset-2 hover:text-emerald-950 font-medium"
+                                    >
+                                        Be the first to review this pack
+                                    </button>
+                                )}
                             </div>
 
                             {/* Price Display */}
@@ -584,7 +592,7 @@ export function ProductDetailClient({ initialSlug }: ProductDetailClientProps) {
                                 <span className="text-[24px] sm:text-[26px] font-bold text-[#1A3009] font-heading">
                                     {formatPrice(currentPrice)}
                                 </span>
-                                {originalPrice > 0 && (
+                                {originalPrice > currentPrice && (
                                     <>
                                         <span className="text-base sm:text-lg text-neutral-400 line-through">
                                             {formatPrice(originalPrice)}
@@ -596,24 +604,55 @@ export function ProductDetailClient({ initialSlug }: ProductDetailClientProps) {
                                 )}
                             </div>
 
-                            {/* Subtext */}
                             <p className="text-[12px] text-neutral-500">
-                                Tax included. Shipping calculated at checkout.
+                                Inclusive of all taxes. Free shipping on orders over ₹499 (₹50 standard shipping below ₹499).
                             </p>
                         </div>
 
-                        {/* Short Description */}
                         {product.short_description && (
                             <p className="text-xs sm:text-sm text-neutral-600 leading-relaxed mb-5">
                                 {product.short_description}
                             </p>
                         )}
 
-                        {/* ======================================================== */}
-                        {/* 5. SELECTORS ROW (Variants & Quantity)                   */}
-                        {/* ======================================================== */}
+                        {/* PACK-SIZE VARIANT SWITCHER (Cross-links 100g / 250g / 500g) */}
+                        {packOptions.length > 1 && (
+                            <div className="mb-4">
+                                <span className="block text-[11px] font-bold uppercase tracking-wider text-neutral-600 mb-2">
+                                    Choose Pack Size:
+                                </span>
+                                <div className="flex flex-wrap gap-2">
+                                    {packOptions.map((pack) => {
+                                        const isCurrent = pack.slug === product.slug;
+                                        return (
+                                            <Link
+                                                key={pack.slug}
+                                                href={`/products/${pack.slug}`}
+                                                aria-current={isCurrent ? 'page' : undefined}
+                                                className={`min-h-[44px] px-4 py-2 rounded-full text-xs font-semibold transition-all inline-flex items-center gap-1.5 border ${
+                                                    isCurrent
+                                                        ? 'border-2 border-[#1A3009] bg-[#1A3009] text-white shadow-sm'
+                                                        : 'border-neutral-300 bg-white text-neutral-800 hover:border-[#1A3009]'
+                                                }`}
+                                            >
+                                                <span>{getPackShortLabel(pack.slug, pack.name)}</span>
+                                                <span className="opacity-85">
+                                                    — {formatPrice(Number(pack.price))}
+                                                </span>
+                                                {!pack.in_stock && (
+                                                    <span className="ml-1 px-1.5 py-0.5 text-[10px] rounded bg-amber-100 text-amber-900">
+                                                        Sold Out
+                                                    </span>
+                                                )}
+                                            </Link>
+                                        );
+                                    })}
+                                </div>
+                            </div>
+                        )}
+
+                        {/* SELECTORS ROW */}
                         <div className="p-4 bg-neutral-50 rounded-2xl border border-neutral-200/80 mb-5 space-y-3">
-                            {/* Variant Selector */}
                             {variants.length > 0 && (
                                 <div>
                                     <div className="flex items-center justify-between mb-2">
@@ -679,13 +718,11 @@ export function ProductDetailClient({ initialSlug }: ProductDetailClientProps) {
                             </div>
                         </div>
 
-                        {/* ======================================================== */}
-                        {/* 6. USP / FEATURE HIGHLIGHT GRID                          */}
-                        {/* ======================================================== */}
+                        {/* USP GRID */}
                         <div className="mb-5">
-                            <h3 className="text-[14px] sm:text-[15px] font-semibold text-neutral-800 mb-3">
+                            <h2 className="text-[14px] sm:text-[15px] font-semibold text-neutral-800 mb-3">
                                 Why you&apos;ll love it
-                            </h3>
+                            </h2>
                             <div className="grid grid-cols-4 gap-2 text-center">
                                 <div className="flex flex-col items-center">
                                     <div className="w-12 h-12 rounded-full bg-emerald-50 border border-emerald-100 text-emerald-800 flex items-center justify-center mb-1.5 shadow-sm">
@@ -722,11 +759,8 @@ export function ProductDetailClient({ initialSlug }: ProductDetailClientProps) {
                             </div>
                         </div>
 
-                        {/* ======================================================== */}
-                        {/* 7. CALL-TO-ACTION (CTA) BLOCK                            */}
-                        {/* ======================================================== */}
-                        <div className="flex flex-col gap-2.5 sm:gap-3 w-full mb-6">
-                            {/* ADD TO CART */}
+                        {/* CTA BLOCK */}
+                        <div className="flex flex-col gap-2.5 sm:gap-3 w-full mb-5">
                             <button
                                 type="button"
                                 onClick={handleAddToCart}
@@ -739,7 +773,6 @@ export function ProductDetailClient({ initialSlug }: ProductDetailClientProps) {
                                 <span>{isOutOfStock ? 'OUT OF STOCK' : 'ADD TO CART'}</span>
                             </button>
 
-                            {/* BUY IT NOW */}
                             {!isOutOfStock && (
                                 <button
                                     type="button"
@@ -749,13 +782,32 @@ export function ProductDetailClient({ initialSlug }: ProductDetailClientProps) {
                                     <span>⚡ BUY IT NOW</span>
                                 </button>
                             )}
+
+                            {isOutOfStock && packOptions.some((p) => p.in_stock) && (
+                                <p className="text-xs text-amber-800 bg-amber-50 border border-amber-200 rounded-lg px-3 py-2">
+                                    This pack is currently out of stock. Select an in-stock pack size above (250g or 500g) for immediate dispatch.
+                                </p>
+                            )}
                         </div>
 
-                        {/* ======================================================== */}
-                        {/* 8. TRUST BADGES & PAYMENT ASSURANCE                      */}
-                        {/* ======================================================== */}
+                        {/* Regional Delivery Callout (India, Bihar & Nepal) */}
+                        <div className="flex items-start gap-2.5 p-3.5 rounded-xl bg-emerald-50/70 border border-emerald-200/80 mb-5 text-xs text-emerald-950">
+                            <MapPin size={16} className="text-emerald-800 shrink-0 mt-0.5" />
+                            <div>
+                                <p className="font-semibold">
+                                    Dispatched from Raxaul, Bihar across India &amp; Nepal
+                                </p>
+                                <p className="text-emerald-900/80 mt-0.5">
+                                    Bihar &amp; Metro cities: 2–5 business days • Nepal (Kathmandu, Birgunj, Pokhara): 3–7 business days •{' '}
+                                    <Link href="/shipping-returns" className="underline font-medium">
+                                        Shipping details
+                                    </Link>
+                                </p>
+                            </div>
+                        </div>
+
+                        {/* TRUST BADGES & PAYMENT ASSURANCE */}
                         <div className="bg-neutral-50 rounded-xl p-3.5 border border-neutral-200/80 mb-6">
-                            {/* 3 Micro Features */}
                             <div className="grid grid-cols-3 gap-2 pb-3 border-b border-neutral-200 text-center">
                                 <div className="flex flex-col items-center">
                                     <Truck size={18} className="text-emerald-800 mb-1" />
@@ -774,7 +826,6 @@ export function ProductDetailClient({ initialSlug }: ProductDetailClientProps) {
                                 </div>
                             </div>
 
-                            {/* Payment Strip */}
                             <div className="pt-3 text-center">
                                 <p className="text-[10px] sm:text-[11px] font-semibold text-neutral-500 uppercase tracking-wider mb-2">
                                     Guaranteed Safe Checkout
@@ -801,23 +852,18 @@ export function ProductDetailClient({ initialSlug }: ProductDetailClientProps) {
                             </div>
                         </div>
 
-                        {/* Social / Wishlist Utility */}
+                        {/* Share Utility */}
                         <div className="flex items-center justify-center gap-8 py-2 text-neutral-500 text-xs">
-                            <button
-                                type="button"
-                                className="inline-flex items-center gap-1.5 hover:text-emerald-800 transition-colors"
-                            >
-                                <Heart size={16} />
-                                <span>Save to Wishlist</span>
-                            </button>
                             <button
                                 type="button"
                                 onClick={() => {
                                     if (navigator.share) {
-                                        navigator.share({
-                                            title: product.name,
-                                            url: window.location.href,
-                                        }).catch(() => {});
+                                        navigator
+                                            .share({
+                                                title: product.name,
+                                                url: window.location.href,
+                                            })
+                                            .catch(() => {});
                                     }
                                 }}
                                 className="inline-flex items-center gap-1.5 hover:text-emerald-800 transition-colors"
@@ -826,21 +872,18 @@ export function ProductDetailClient({ initialSlug }: ProductDetailClientProps) {
                                 <span>Share</span>
                             </button>
                         </div>
-
                     </div>
                 </div>
-            </main>
+            </div>
 
-            {/* ======================================================== */}
-            {/* EXTENDED DETAILS: Tabs (Benefits, Ingredients, Reviews)  */}
-            {/* ======================================================== */}
+            {/* EXTENDED DETAILS: Tabs (All panels kept in SSR DOM for full crawlability) */}
             <section id="product-tabs-section" className="py-10 bg-neutral-50/80 border-t border-neutral-200" suppressHydrationWarning>
                 <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8" suppressHydrationWarning>
-                    {/* Tabs Bar */}
                     <div className="flex gap-2 border-b border-neutral-200 overflow-x-auto scrollbar-hide pb-0.5" suppressHydrationWarning>
                         {tabs.map((tab) => (
                             <button
                                 key={tab.id}
+                                type="button"
                                 onClick={() => setActiveTab(tab.id)}
                                 className={`whitespace-nowrap px-4 py-3 font-bold text-xs uppercase tracking-wider transition-all relative ${
                                     activeTab === tab.id
@@ -850,19 +893,15 @@ export function ProductDetailClient({ initialSlug }: ProductDetailClientProps) {
                             >
                                 {tab.label}
                                 {activeTab === tab.id && (
-                                    <motion.div
-                                        layoutId="activeTabIndicator"
-                                        className="absolute bottom-[-1px] left-0 right-0 h-0.5 bg-[#1A3009] z-10"
-                                    />
+                                    <span className="absolute bottom-[-1px] left-0 right-0 h-0.5 bg-[#1A3009] z-10" />
                                 )}
                             </button>
                         ))}
                     </div>
 
-                    {/* Tab Content Box */}
-                    <div className="bg-white rounded-2xl p-5 sm:p-8 mt-6 shadow-sm border border-neutral-200/80" suppressHydrationWarning>
-                        {/* Benefits Tab */}
-                        {activeTab === 'benefits' && (
+                    <div className="bg-white rounded-2xl p-5 sm:p-8 mt-6 shadow-sm border border-neutral-200/80 space-y-6" suppressHydrationWarning>
+                        {/* Benefits Panel */}
+                        <div className={activeTab === 'benefits' ? 'block' : 'hidden'}>
                             <div className="grid grid-cols-1 lg:grid-cols-2 gap-8">
                                 <div>
                                     <h3 className="font-heading text-xl sm:text-2xl font-bold mb-4 text-neutral-900">
@@ -885,12 +924,14 @@ export function ProductDetailClient({ initialSlug }: ProductDetailClientProps) {
                                             ))}
                                         </div>
                                     ) : (
-                                        <p className="text-neutral-500 text-sm italic">Information available on packaging.</p>
+                                        <p className="text-neutral-600 text-sm">
+                                            Supports daily energy, natural antioxidant defense, and balanced plant-based nutrition.
+                                        </p>
                                     )}
                                 </div>
                                 <div>
                                     <h3 className="font-heading text-xl sm:text-2xl font-bold mb-4 text-neutral-900">
-                                        Quality & Certifications
+                                        Quality &amp; Certifications
                                     </h3>
                                     {certifications.length > 0 ? (
                                         <div className="grid grid-cols-2 gap-3">
@@ -905,20 +946,20 @@ export function ProductDetailClient({ initialSlug }: ProductDetailClientProps) {
                                         </div>
                                     ) : (
                                         <div className="p-5 bg-neutral-50 rounded-xl border border-dashed border-neutral-200 text-center">
-                                            <p className="text-neutral-400 text-xs uppercase font-bold tracking-wider">
-                                                100% Certified Organic Farm Sourced
+                                            <p className="text-neutral-600 text-xs uppercase font-bold tracking-wider">
+                                                100% Certified Organic Farm Sourced • FSSAI &amp; ISO 22000 Compliant
                                             </p>
                                         </div>
                                     )}
                                 </div>
                             </div>
-                        )}
+                        </div>
 
-                        {/* Ingredients Tab */}
-                        {activeTab === 'ingredients' && (
+                        {/* Ingredients Panel */}
+                        <div className={activeTab === 'ingredients' ? 'block' : 'hidden'}>
                             <div className="max-w-2xl mx-auto py-2">
                                 <h3 className="font-heading text-xl sm:text-2xl font-bold mb-4 text-center text-neutral-900">
-                                    Pure & Clean Ingredients
+                                    Pure &amp; Clean Ingredients
                                 </h3>
                                 {ingredients.length > 0 ? (
                                     <div className="space-y-2 mb-6">
@@ -935,25 +976,26 @@ export function ProductDetailClient({ initialSlug }: ProductDetailClientProps) {
                                     </p>
                                 )}
                             </div>
-                        )}
+                        </div>
 
-                        {/* How to Use Tab */}
-                        {activeTab === 'howtouse' && (
+                        {/* How to Use Panel */}
+                        <div className={activeTab === 'howtouse' ? 'block' : 'hidden'}>
                             <div className="max-w-2xl mx-auto py-2 text-center">
                                 <h3 className="font-heading text-xl sm:text-2xl font-bold mb-4 text-neutral-900">
                                     Recommended Daily Use
                                 </h3>
                                 <div className="p-6 bg-emerald-50/70 border border-emerald-100 rounded-2xl">
                                     <p className="text-sm sm:text-base text-neutral-800 font-medium leading-relaxed">
-                                        {product.how_to_use || 'Mix 1 teaspoon (approx. 5g) into warm water, smoothies, morning juice, or sprinkle over your favorite daily bowl.'}
+                                        {product.how_to_use ||
+                                            'Mix 1 teaspoon (approx. 5g) into warm water, smoothies, morning juice, or sprinkle over your favorite daily bowl.'}
                                     </p>
                                 </div>
                             </div>
-                        )}
+                        </div>
 
-                        {/* Reviews Tab */}
-                        {activeTab === 'reviews' && (
-                            <div className="py-4">
+                        {/* Reviews Panel */}
+                        <div className={activeTab === 'reviews' ? 'block' : 'hidden'}>
+                            <div className="py-2">
                                 <div className="flex flex-col sm:flex-row justify-between items-start sm:items-center gap-4 mb-8">
                                     <div>
                                         <h3 className="font-heading text-xl sm:text-2xl font-bold text-neutral-900">
@@ -973,11 +1015,7 @@ export function ProductDetailClient({ initialSlug }: ProductDetailClientProps) {
                                     </Button>
                                 </div>
 
-                                {isReviewsLoading ? (
-                                    <div className="flex justify-center py-12">
-                                        <Loader2 className="w-6 h-6 animate-spin text-emerald-600" />
-                                    </div>
-                                ) : reviews.length > 0 ? (
+                                {reviews.length > 0 ? (
                                     <div className="space-y-4">
                                         {reviews.map((review) => (
                                             <div key={review.id} className="p-4 rounded-xl border border-neutral-200 bg-neutral-50/50">
@@ -1024,7 +1062,66 @@ export function ProductDetailClient({ initialSlug }: ProductDetailClientProps) {
                                     </div>
                                 )}
                             </div>
-                        )}
+                        </div>
+                    </div>
+
+                    {/* ALWAYS-VISIBLE SSR PRODUCT DETAILS, NUTRITION PANEL & YMYL SAFETY */}
+                    <div className="grid md:grid-cols-2 gap-6 mt-8">
+                        <div className="bg-white rounded-2xl p-6 shadow-sm border border-neutral-200/80 space-y-3">
+                            <h2 className="font-heading text-xl font-bold text-neutral-900">
+                                Farm Origin, Shade-Drying &amp; Purity Testing
+                            </h2>
+                            <p className="text-sm text-neutral-700 leading-relaxed">
+                                {product.description ||
+                                    'Oryizon Organic Moringa Leaf Powder is harvested from certified organic farms in South India and carefully shade-dried at low temperatures to preserve natural chlorophyll, polyphenols, and heat-sensitive vitamins.'}
+                            </p>
+                            <p className="text-sm text-neutral-700 leading-relaxed">
+                                Every batch is milled finely for smooth mixing, sealed in food-grade moisture-barrier packaging, and inspected for microbial safety and heavy-metal compliance before dispatch from our Raxaul, Bihar fulfillment hub. Batch Certificate of Analysis (CoA) and FSSAI registration details are printed on every pack and available on request.
+                            </p>
+                            <p className="text-xs text-neutral-500 leading-relaxed pt-2 border-t border-neutral-100">
+                                <strong>Safety Note:</strong> Food supplement for adults. If you are pregnant, nursing, taking prescription medication (especially for blood sugar or blood pressure), or managing a medical condition, consult a qualified doctor before daily use.
+                            </p>
+                        </div>
+
+                        <div className="bg-white rounded-2xl p-6 shadow-sm border border-neutral-200/80">
+                            <h2 className="font-heading text-xl font-bold text-neutral-900 mb-3">
+                                Typical Nutrition Profile (Per 5g Daily Serving)
+                            </h2>
+                            <table className="w-full text-sm border-collapse">
+                                <thead>
+                                    <tr className="border-b border-neutral-200 text-left text-neutral-500">
+                                        <th className="py-2 font-semibold">Nutrient</th>
+                                        <th className="py-2 font-semibold">Per 5g Serving</th>
+                                        <th className="py-2 font-semibold">Per 100g Leaf*</th>
+                                    </tr>
+                                </thead>
+                                <tbody className="divide-y divide-neutral-100 text-neutral-800">
+                                    <tr>
+                                        <td className="py-2">Plant Protein</td>
+                                        <td className="py-2">~1.35g</td>
+                                        <td className="py-2">~27g</td>
+                                    </tr>
+                                    <tr>
+                                        <td className="py-2">Dietary Fiber</td>
+                                        <td className="py-2">~0.95g</td>
+                                        <td className="py-2">~19g</td>
+                                    </tr>
+                                    <tr>
+                                        <td className="py-2">Calcium</td>
+                                        <td className="py-2">~100mg</td>
+                                        <td className="py-2">~2000mg</td>
+                                    </tr>
+                                    <tr>
+                                        <td className="py-2">Iron</td>
+                                        <td className="py-2">~1.4mg</td>
+                                        <td className="py-2">~28mg</td>
+                                    </tr>
+                                </tbody>
+                            </table>
+                            <p className="text-[11px] text-neutral-500 mt-3 leading-relaxed">
+                                *Reference values for dried <em>Moringa oleifera</em> leaf powder based on USDA FoodData Central &amp; published nutritional analyses; natural agricultural batch variations may occur.
+                            </p>
+                        </div>
                     </div>
                 </div>
             </section>

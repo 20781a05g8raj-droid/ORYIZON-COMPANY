@@ -52,8 +52,13 @@ export function Footer() {
 
                         <form onSubmit={handleSubscribe} className="flex flex-col sm:flex-row gap-3 md:gap-4 w-full lg:w-auto">
                             <div className="relative flex-1 sm:w-80 group" suppressHydrationWarning>
+                                <label htmlFor="footer-newsletter-email" className="sr-only">
+                                    Email address
+                                </label>
                                 <Mail className="absolute left-4 top-1/2 -translate-y-1/2 text-white/40 group-focus-within:text-[var(--color-accent)] transition-colors" size={20} />
                                 <input
+                                    id="footer-newsletter-email"
+                                    name="email"
                                     type="email"
                                     value={email}
                                     onChange={(e) => setEmail(e.target.value)}

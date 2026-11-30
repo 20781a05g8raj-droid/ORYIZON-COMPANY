@@ -11,22 +11,54 @@ import { FAQPreviewSection } from '@/components/home/FAQPreviewSection';
 import { CTASection } from '@/components/home/CTASection';
 import { StructuredData } from '@/components/seo/StructuredData';
 import { SectionDividerWrapper } from '@/components/home/SectionDividerWrapper';
+import { SITE_URL } from '@/lib/site';
+import {
+  getPublicFeaturedProducts,
+  getPublicFeaturedTestimonials,
+} from '@/lib/data/public';
+
+export const revalidate = 3600;
 
 export const metadata: Metadata = {
-  title: 'Organic Moringa Powder for Daily Health & Immunity | Oryizon',
-  description: 'Premium organic moringa powder rich in vitamins, minerals & antioxidants. Boost immunity, energy & overall wellness naturally with Oryizon.',
+  title: {
+    absolute: 'Organic Moringa Powder for Daily Health & Immunity | Oryizon',
+  },
+  description:
+    'Shop shade-dried organic moringa powder rich in vitamins & antioxidants. Lab-tested, FSSAI certified, delivered across India & Nepal.',
   alternates: {
-    canonical: '/',
+    canonical: `${SITE_URL}/`,
+  },
+  openGraph: {
+    title: 'Organic Moringa Powder for Daily Health & Immunity | Oryizon',
+    description:
+      'Shop shade-dried organic moringa powder rich in vitamins & antioxidants. Lab-tested, FSSAI certified, delivered across India & Nepal.',
+    url: `${SITE_URL}/`,
+    siteName: 'Oryizon',
+    type: 'website',
+    locale: 'en_IN',
+    images: [
+      {
+        url: `${SITE_URL}/images/og-default.jpg`,
+        width: 1200,
+        height: 630,
+        alt: 'Oryizon 100% Pure Organic Moringa Powder',
+      },
+    ],
   },
 };
 
-export default function Home() {
+export default async function Home() {
+  const [featuredProducts, featuredTestimonials] = await Promise.all([
+    getPublicFeaturedProducts(),
+    getPublicFeaturedTestimonials(),
+  ]);
+
   return (
     <>
-      <StructuredData />
+      <StructuredData products={featuredProducts} />
       <HeroSection />
       <SectionDividerWrapper variant="glow" />
-      <FeaturedProduct />
+      <FeaturedProduct initialProducts={featuredProducts} />
       <SectionDividerWrapper variant="dots" />
       <WhyChooseSection />
       <SectionDividerWrapper />
@@ -36,7 +68,7 @@ export default function Home() {
       <SectionDividerWrapper />
       <AEODirectAnswers />
       <SectionDividerWrapper variant="dots" />
-      <TestimonialsSection />
+      <TestimonialsSection initialTestimonials={featuredTestimonials} />
       <BrandStorySection />
       <SectionDividerWrapper variant="glow" />
       <FAQPreviewSection />

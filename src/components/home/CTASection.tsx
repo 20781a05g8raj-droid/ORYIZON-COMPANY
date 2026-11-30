@@ -129,19 +129,18 @@ export function CTASection() {
                         className="flex flex-col sm:flex-row items-center justify-center gap-4 max-w-md sm:max-w-none mx-auto"
                         suppressHydrationWarning
                     >
-                        <Link href="/products" className="w-full sm:w-auto">
-                            <motion.div whileHover={{ scale: 1.05 }} whileTap={{ scale: 0.95 }}>
-                                <Button variant="accent" size="lg" fullWidth icon={<ArrowRight size={20} />} iconPosition="right" className="rounded-2xl h-14 shadow-2xl shadow-gold/20 glow-cta">
-                                    Shop Now &amp; Save 17%
-                                </Button>
-                            </motion.div>
+                        <Link
+                            href="/products"
+                            className="w-full sm:w-auto inline-flex items-center justify-center gap-2 font-medium rounded-2xl h-14 px-8 text-lg bg-[var(--color-accent)]/90 backdrop-blur-md border border-white/20 text-white hover:bg-[var(--color-accent)] hover:border-white/40 shadow-2xl shadow-gold/20 glow-cta transition-all hover:scale-105 active:scale-95"
+                        >
+                            <span>Shop Now &amp; Save 15%</span>
+                            <ArrowRight size={20} />
                         </Link>
-                        <Link href="/about" className="w-full sm:w-auto">
-                            <motion.div whileHover={{ scale: 1.05 }} whileTap={{ scale: 0.95 }}>
-                                <Button variant="ghost" size="lg" fullWidth className="text-white hover:bg-white/10 rounded-2xl h-14 border border-white/10">
-                                    Learn More
-                                </Button>
-                            </motion.div>
+                        <Link
+                            href="/about"
+                            className="w-full sm:w-auto inline-flex items-center justify-center gap-2 font-medium rounded-2xl h-14 px-8 text-lg text-white hover:bg-white/10 border border-white/10 transition-all hover:scale-105 active:scale-95"
+                        >
+                            Learn More
                         </Link>
                     </div>
 

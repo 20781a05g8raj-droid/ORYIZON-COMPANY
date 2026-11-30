@@ -48,9 +48,7 @@ export function Header() {
 
     return (
         <>
-            <motion.header
-                initial={{ y: -100 }}
-                animate={{ y: 0 }}
+            <header
                 className={`
           fixed top-0 left-0 right-0 z-50 transition-all duration-500
           ${showSolidHeader
@@ -115,41 +113,38 @@ export function Header() {
                         {/* Right Actions */}
                         <div className="flex items-center gap-1.5 md:gap-4">
                             {/* Search */}
-                            <motion.button
-                                whileHover={{ scale: 1.1 }}
-                                whileTap={{ scale: 0.9 }}
+                            <Link
+                                href="/products"
                                 className={`
-                  p-2.5 rounded-full transition-colors hidden md:flex items-center justify-center
+                  p-2.5 rounded-full transition-transform hover:scale-110 active:scale-95 hidden md:flex items-center justify-center
                   ${showSolidHeader
                                         ? 'hover:bg-[var(--color-secondary)] text-[var(--color-text)]'
                                         : 'hover:bg-white/10 text-white font-bold'
                                     }
                 `}
-                                aria-label="Search"
+                                aria-label="Search products"
                             >
                                 <Search size={20} strokeWidth={2.5} />
-                            </motion.button>
+                            </Link>
 
                             {/* User */}
-                            <Link href="/account" className="hidden md:block">
-                                <motion.div
-                                    whileHover={{ scale: 1.1 }}
-                                    whileTap={{ scale: 0.9 }}
-                                    className={`
-                    p-2.5 rounded-full transition-colors flex items-center justify-center
-                    ${showSolidHeader
-                                            ? 'hover:bg-[var(--color-secondary)] text-[var(--color-text)]'
-                                            : 'hover:bg-white/10 text-white font-bold'
-                                        }
-                  `}
-                                    aria-label="Account"
-                                >
-                                    <User size={20} strokeWidth={2.5} />
-                                </motion.div>
+                            <Link
+                                href="/account"
+                                aria-label="My Account"
+                                className={`
+                  hidden md:flex p-2.5 rounded-full transition-transform hover:scale-110 active:scale-95 items-center justify-center
+                  ${showSolidHeader
+                                        ? 'hover:bg-[var(--color-secondary)] text-[var(--color-text)]'
+                                        : 'hover:bg-white/10 text-white font-bold'
+                                    }
+                `}
+                            >
+                                <User size={20} strokeWidth={2.5} />
                             </Link>
 
                             {/* Cart */}
                             <motion.button
+                                type="button"
                                 whileHover={{ scale: 1.1 }}
                                 whileTap={{ scale: 0.9 }}
                                 onClick={openCart}
@@ -160,7 +155,7 @@ export function Header() {
                                         : 'hover:bg-white/10 text-white font-bold'
                                     }
                 `}
-                                aria-label="Cart"
+                                aria-label="Shopping Cart"
                             >
                                 <ShoppingCart size={20} strokeWidth={2.5} />
                                 {cartItemCount > 0 && (
@@ -174,15 +169,21 @@ export function Header() {
                                 )}
                             </motion.button>
 
-                            {/* Shop Now Button - Desktop */}
-                            <Link href="/products" className="hidden lg:block">
-                                <Button variant={showSolidHeader ? 'primary' : 'accent'} size="sm" className="rounded-xl shadow-lg font-bold">
-                                    Shop Now
-                                </Button>
+                            {/* Shop Now Link - Desktop */}
+                            <Link
+                                href="/products"
+                                className={`hidden lg:inline-flex items-center justify-center px-4 py-2 text-sm rounded-xl shadow-lg font-bold transition-all duration-300 hover:scale-105 ${
+                                    showSolidHeader
+                                        ? 'bg-[var(--color-primary)] text-white hover:bg-[var(--color-primary-dark)]'
+                                        : 'bg-[var(--color-accent)] text-white hover:bg-[var(--color-accent-light)]'
+                                }`}
+                            >
+                                Shop Now
                             </Link>
 
                             {/* Mobile Menu Toggle */}
                             <motion.button
+                                type="button"
                                 whileTap={{ scale: 0.9 }}
                                 onClick={() => setIsMobileMenuOpen(!isMobileMenuOpen)}
                                 className={`
@@ -192,14 +193,14 @@ export function Header() {
                                         : 'hover:bg-white/10 text-white font-bold'
                                     }
                 `}
-                                aria-label="Menu"
+                                aria-label="Open navigation menu"
                             >
                                 {isMobileMenuOpen ? <X size={24} strokeWidth={2.5} /> : <Menu size={24} strokeWidth={2.5} />}
                             </motion.button>
                         </div>
                     </div>
                 </div>
-            </motion.header>
+            </header>
 
             {/* ========== PREMIUM MOBILE MENU ========== */}
             <AnimatePresence>
@@ -288,16 +289,20 @@ export function Header() {
 
                             {/* Bottom CTA Area */}
                             <div className="px-7 pb-8 pt-4 space-y-3 bg-gradient-to-t from-[var(--color-cream)] to-transparent">
-                                <Link href="/products" onClick={() => setIsMobileMenuOpen(false)}>
-                                    <Button variant="primary" fullWidth size="lg" className="rounded-2xl font-bold h-14 shadow-xl glow-cta">
-                                        Shop All Products
-                                    </Button>
+                                <Link
+                                    href="/products"
+                                    onClick={() => setIsMobileMenuOpen(false)}
+                                    className="w-full inline-flex items-center justify-center rounded-2xl font-bold h-14 shadow-xl glow-cta bg-[var(--color-primary)] text-white hover:bg-[var(--color-primary-dark)] transition-colors"
+                                >
+                                    Shop All Products
                                 </Link>
 
-                                <Link href="/account" onClick={() => setIsMobileMenuOpen(false)}>
-                                    <Button variant="outline" fullWidth size="lg" className="rounded-2xl font-bold h-14 border-2 mt-2">
-                                        My Account
-                                    </Button>
+                                <Link
+                                    href="/account"
+                                    onClick={() => setIsMobileMenuOpen(false)}
+                                    className="w-full inline-flex items-center justify-center rounded-2xl font-bold h-14 border-2 border-[var(--color-primary)]/50 text-[var(--color-primary)] hover:bg-[var(--color-primary)] hover:text-white transition-colors mt-2"
+                                >
+                                    My Account
                                 </Link>
 
                                 <div className="pt-4 flex items-center justify-center gap-4 text-[var(--color-text-light)] text-xs font-medium">

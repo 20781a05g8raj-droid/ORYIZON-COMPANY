@@ -1,62 +1,89 @@
 import type { Metadata } from 'next';
-import { getBlogBySlug as getLocalBlogBySlug } from '@/data/blog';
-import { getBlogPostBySlug } from '@/lib/api/blog';
+import { notFound } from 'next/navigation';
+import { getPublicBlogPostBySlug, getPublicBlogPosts } from '@/lib/data/public';
 import { BlogPostClient } from '@/components/blog/BlogPostClient';
+import { SITE_URL, absoluteUrl } from '@/lib/site';
+
+export const revalidate = 3600;
+
+export async function generateStaticParams() {
+    const posts = await getPublicBlogPosts();
+    return posts.map((p) => ({ slug: p.slug }));
+}
 
 interface Props {
     params: Promise<{ slug: string }>;
 }
 
+const BLOG_META_OVERRIDES: Record<
+    string,
+    { title: string; description: string }
+> = {
+    'moringa-water-on-empty-stomach-benefits': {
+        title: 'Moringa Water on Empty Stomach: 7-Day Benefits',
+        description:
+            'Learn what happens when you drink moringa water on an empty stomach: 7-day morning routine, safe dosage, and key nutrition facts.',
+    },
+    '10-amazing-health-benefits-of-moringa-powder': {
+        title: '10 Health Benefits of Organic Moringa Powder',
+        description:
+            'Explore 10 research-backed benefits of organic moringa oleifera leaf powder—from antioxidants and energy to daily nutrition.',
+    },
+    'how-to-include-moringa-in-your-daily-diet': {
+        title: '15+ Ways to Use Moringa Powder in Your Daily Diet',
+        description:
+            'Discover 15+ easy ways to add moringa powder to water, smoothies, and meals, including daily dosage and timing tips.',
+    },
+};
+
+function toIsoWithIstOffset(dateInput?: string | null, fallbackIso = '2026-08-21T00:00:00+05:30'): string {
+    if (!dateInput) return fallbackIso;
+    const parsed = new Date(dateInput);
+    if (Number.isNaN(parsed.getTime())) return fallbackIso;
+    const yyyy = parsed.getUTCFullYear();
+    const mm = String(parsed.getUTCMonth() + 1).padStart(2, '0');
+    const dd = String(parsed.getUTCDate()).padStart(2, '0');
+    return `${yyyy}-${mm}-${dd}T00:00:00+05:30`;
+}
+
 export async function generateMetadata({ params }: Props): Promise<Metadata> {
     const { slug } = await params;
-
-    let post = await getBlogPostBySlug(slug).catch(() => null);
-    if (!post) {
-        post = (getLocalBlogBySlug(slug) as any) || null;
-    }
+    const post = await getPublicBlogPostBySlug(slug);
 
     if (!post) {
         return {
-            title: 'Article Not Found | Oryizon Blog',
+            title: 'Article Not Found',
             description: 'The requested health & wellness article could not be found.',
+            robots: { index: false, follow: true },
         };
     }
 
-    const seoTitle = `${post.title} | Oryizon`;
-    const seoDescription = post.excerpt || `Read complete guide on ${post.title}. Discover benefits of organic moringa leaf powder, best usage tips, dosage & where to buy pure moringa online across India, Bihar & Nepal.`;
-    const canonicalUrl = `https://oryizon.com/blog/${slug}`;
-    const ogImage = post.image && (post.image.startsWith('http') || post.image.startsWith('/'))
-        ? (post.image.startsWith('http') ? post.image : `https://oryizon.com${post.image}`)
-        : 'https://oryizon.com/images/blog/moringa-hero.png';
+    const override = BLOG_META_OVERRIDES[slug];
+    const seoTitle = override?.title || post.title;
+    const rawDesc =
+        override?.description ||
+        post.excerpt ||
+        `Read our complete guide on ${post.title}.`;
+    const seoDescription =
+        rawDesc.length > 155 ? `${rawDesc.slice(0, 152)}...` : rawDesc;
 
-    const tags = post.tags || [];
+    const canonicalUrl = `${SITE_URL}/blog/${slug}`;
+    const ogImage = absoluteUrl(post.image || '/images/blog/moringa-hero.png');
 
     return {
         title: seoTitle,
         description: seoDescription,
-        keywords: [
-            ...tags,
-            "Buy organic moringa powder online",
-            "Pure moringa leaf powder 250g",
-            "Moringa powder 500g",
-            "Best organic moringa powder price",
-            "Moringa powder in Nepal",
-            "Moringa powder in Bihar",
-            "Moringa powder India",
-            "100% pure organic moringa powder",
-            "organic moringa oleifera benefits",
-        ],
         alternates: {
             canonical: canonicalUrl,
         },
         openGraph: {
-            title: seoTitle,
+            title: `${seoTitle} | Oryizon`,
             description: seoDescription,
             url: canonicalUrl,
             siteName: 'Oryizon',
             locale: 'en_IN',
             type: 'article',
-            publishedTime: post.date,
+            publishedTime: toIsoWithIstOffset(post.date || post.created_at),
             authors: [post.author || 'Dr. Priya Sharma'],
             images: [
                 {
@@ -69,7 +96,7 @@ export async function generateMetadata({ params }: Props): Promise<Metadata> {
         },
         twitter: {
             card: 'summary_large_image',
-            title: seoTitle,
+            title: `${seoTitle} | Oryizon`,
             description: seoDescription,
             images: [ogImage],
         },
@@ -78,53 +105,62 @@ export async function generateMetadata({ params }: Props): Promise<Metadata> {
 
 export default async function BlogPostPage({ params }: Props) {
     const { slug } = await params;
+    const post = await getPublicBlogPostBySlug(slug);
 
-    let post = await getBlogPostBySlug(slug).catch(() => null);
     if (!post) {
-        post = (getLocalBlogBySlug(slug) as any) || null;
+        notFound();
     }
 
-    const postTitle = post ? post.title : 'Organic Moringa Guide';
-    const postExcerpt = post?.excerpt || 'Health and nutrition guide on pure organic moringa.';
-    const ogImage = post?.image && (post.image.startsWith('http') || post.image.startsWith('/'))
-        ? (post.image.startsWith('http') ? post.image : `https://oryizon.com${post.image}`)
-        : 'https://oryizon.com/images/blog/moringa-hero.png';
+    const allPosts = await getPublicBlogPosts();
+    const relatedPosts = allPosts
+        .filter((p) => p.slug !== post.slug)
+        .slice(0, 3);
 
-    // BlogPosting & Breadcrumb JSON-LD Structured Data
+    const ogImage = absoluteUrl(post.image || '/images/blog/moringa-hero.png');
+    const publishedIso = toIsoWithIstOffset(post.date || post.created_at, '2026-02-10T00:00:00+05:30');
+    const modifiedIso = toIsoWithIstOffset(
+        post.updated_at || post.date || post.created_at,
+        publishedIso
+    );
+
+    const cleanTopicKeywords = (post.tags || [])
+        .filter(
+            (t) =>
+                !t.toLowerCase().includes('buy organic moringa') &&
+                !t.toLowerCase().includes('powder price') &&
+                !t.toLowerCase().includes('in nepal') &&
+                !t.toLowerCase().includes('in bihar') &&
+                !t.toLowerCase().includes('250g') &&
+                !t.toLowerCase().includes('500g')
+        )
+        .slice(0, 8)
+        .join(', ');
+
     const articleJsonLd = {
         '@context': 'https://schema.org',
         '@type': 'BlogPosting',
+        '@id': `${SITE_URL}/blog/${slug}#article`,
         mainEntityOfPage: {
             '@type': 'WebPage',
-            '@id': `https://oryizon.com/blog/${slug}`,
+            '@id': `${SITE_URL}/blog/${slug}`,
         },
-        headline: postTitle,
-        description: postExcerpt,
+        headline: post.title,
+        description:
+            post.excerpt ||
+            'Evidence-backed health and nutrition guide on pure organic moringa leaf powder.',
         image: [ogImage],
-        datePublished: post?.date || '2026-02-10',
-        dateModified: new Date().toISOString().split('T')[0],
+        datePublished: publishedIso,
+        dateModified: modifiedIso,
         author: {
             '@type': 'Person',
-            name: post?.author || 'Dr. Priya Sharma',
+            name: post.author || 'Dr. Priya Sharma',
             jobTitle: 'Holistic Nutritionist & Ayurvedic Researcher',
+            url: `${SITE_URL}/authors/priya-sharma`,
         },
         publisher: {
-            '@type': 'Organization',
-            name: 'Oryizon',
-            logo: {
-                '@type': 'ImageObject',
-                url: 'https://oryizon.com/images/oryizon-logo.png',
-            },
+            '@id': `${SITE_URL}/#organization`,
         },
-        keywords: [
-            "Buy organic moringa powder online",
-            "Pure moringa leaf powder 250g",
-            "Moringa powder 500g",
-            "Best organic moringa powder price",
-            "Moringa powder in Nepal",
-            "Moringa powder in Bihar",
-            "Moringa powder India",
-        ].join(', '),
+        keywords: cleanTopicKeywords || post.category,
     };
 
     const breadcrumbJsonLd = {
@@ -135,19 +171,19 @@ export default async function BlogPostPage({ params }: Props) {
                 '@type': 'ListItem',
                 position: 1,
                 name: 'Home',
-                item: 'https://oryizon.com',
+                item: `${SITE_URL}/`,
             },
             {
                 '@type': 'ListItem',
                 position: 2,
                 name: 'Blog',
-                item: 'https://oryizon.com/blog',
+                item: `${SITE_URL}/blog`,
             },
             {
                 '@type': 'ListItem',
                 position: 3,
-                name: postTitle,
-                item: `https://oryizon.com/blog/${slug}`,
+                name: post.title,
+                item: `${SITE_URL}/blog/${slug}`,
             },
         ],
     };
@@ -162,7 +198,11 @@ export default async function BlogPostPage({ params }: Props) {
                 type="application/ld+json"
                 dangerouslySetInnerHTML={{ __html: JSON.stringify(breadcrumbJsonLd) }}
             />
-            <BlogPostClient initialSlug={slug} />
+            <BlogPostClient
+                initialSlug={slug}
+                initialPost={post}
+                initialRelatedPosts={relatedPosts}
+            />
         </>
     );
 }

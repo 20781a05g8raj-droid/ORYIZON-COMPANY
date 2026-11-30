@@ -13,26 +13,36 @@ export function SmoothScrollProvider({ children }: { children: React.ReactNode }
     const lenisRef = useRef<Lenis | null>(null);
 
     useEffect(() => {
+        const isTouchOrMobile =
+            window.matchMedia('(pointer: coarse)').matches ||
+            'ontouchstart' in window ||
+            navigator.maxTouchPoints > 0 ||
+            window.innerWidth < 1024 ||
+            window.matchMedia('(prefers-reduced-motion: reduce)').matches;
+
+        if (isTouchOrMobile) {
+            return;
+        }
+
         const lenis = new Lenis({
-            duration: 1.2,
+            duration: 1.1,
             easing: (t: number) => Math.min(1, 1.001 - Math.pow(2, -10 * t)),
             orientation: 'vertical',
             gestureOrientation: 'vertical',
             smoothWheel: true,
-            touchMultiplier: 2,
         });
 
         lenisRef.current = lenis;
-
-        // Sync Lenis with GSAP ScrollTrigger
         lenis.on('scroll', ScrollTrigger.update);
 
-        gsap.ticker.add((time) => {
+        const tick = (time: number) => {
             lenis.raf(time * 1000);
-        });
+        };
+        gsap.ticker.add(tick);
         gsap.ticker.lagSmoothing(0);
 
         return () => {
+            gsap.ticker.remove(tick);
             lenis.destroy();
             lenisRef.current = null;
         };

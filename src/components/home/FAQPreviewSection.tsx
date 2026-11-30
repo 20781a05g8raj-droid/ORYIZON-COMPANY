@@ -86,50 +86,45 @@ export function FAQPreviewSection() {
                     </p>
                 </div>
 
-                {/* FAQ Accordion — GSAP staggered scroll reveal */}
+                {/* FAQ Accordion — All answers rendered in SSR DOM */}
                 <div ref={faqListRef} className="space-y-4" suppressHydrationWarning>
-                    {seoFaqs.map((faq, index) => (
-                        <div
-                            key={faq.id}
-                            className="chamkila-glass bg-white/80 rounded-2xl hover:-translate-y-1"
-                            suppressHydrationWarning
-                        >
-                            <button
-                                onClick={() => setOpenIndex(openIndex === index ? null : index)}
-                                className="w-full flex items-center justify-between p-5 md:p-6 text-left hover:bg-[var(--color-cream)] transition-all group"
+                    {seoFaqs.map((faq, index) => {
+                        const isOpen = openIndex === index;
+                        return (
+                            <div
+                                key={faq.id}
+                                className="chamkila-glass bg-white/80 rounded-2xl hover:-translate-y-1"
+                                suppressHydrationWarning
                             >
-                                <h3 className="font-heading font-bold text-base md:text-lg pr-4 text-[var(--color-text)]">
-                                    {faq.question}
-                                </h3>
-                                <motion.span
-                                    animate={{ rotate: openIndex === index ? 180 : 0 }}
-                                    transition={{ duration: 0.3 }}
-                                    className={`flex-shrink-0 w-8 h-8 md:w-10 md:h-10 rounded-full flex items-center justify-center transition-colors ${openIndex === index ? 'bg-[var(--color-primary)] text-white' : 'bg-[var(--color-secondary)] text-[var(--color-primary)] group-hover:bg-[var(--color-primary)] group-hover:text-white'}`}
+                                <button
+                                    type="button"
+                                    aria-expanded={isOpen}
+                                    onClick={() => setOpenIndex(isOpen ? null : index)}
+                                    className="w-full flex items-center justify-between p-5 md:p-6 text-left hover:bg-[var(--color-cream)] transition-all group"
                                 >
-                                    <ChevronDown size={openIndex === index ? 18 : 20} />
-                                </motion.span>
-                            </button>
-
-                            <AnimatePresence>
-                                {openIndex === index && (
-                                    <motion.div
-                                        initial={{ height: 0, opacity: 0 }}
-                                        animate={{ height: 'auto', opacity: 1 }}
-                                        exit={{ height: 0, opacity: 0 }}
-                                        transition={{ duration: 0.3, ease: 'easeOut' }}
-                                        className="overflow-hidden"
-                                        suppressHydrationWarning
+                                    <h3 className="font-heading font-bold text-base md:text-lg pr-4 text-[var(--color-text)]">
+                                        {faq.question}
+                                    </h3>
+                                    <span
+                                        className={`flex-shrink-0 w-8 h-8 md:w-10 md:h-10 rounded-full flex items-center justify-center transition-all duration-300 ${isOpen ? 'bg-[var(--color-primary)] text-white rotate-180' : 'bg-[var(--color-secondary)] text-[var(--color-primary)] group-hover:bg-[var(--color-primary)] group-hover:text-white'}`}
                                     >
-                                        <div className="px-5 md:px-6 pb-6 text-[var(--color-text-light)] text-sm md:text-base leading-relaxed" suppressHydrationWarning>
-                                            <div className="pt-2 border-t border-[var(--color-secondary)]/50 pt-4">
-                                                {faq.answer}
-                                            </div>
+                                        <ChevronDown size={isOpen ? 18 : 20} />
+                                    </span>
+                                </button>
+
+                                <div
+                                    className={`transition-all duration-300 ${isOpen ? 'block' : 'hidden'}`}
+                                    suppressHydrationWarning
+                                >
+                                    <div className="px-5 md:px-6 pb-6 text-[var(--color-text-light)] text-sm md:text-base leading-relaxed" suppressHydrationWarning>
+                                        <div className="border-t border-[var(--color-secondary)]/50 pt-4">
+                                            {faq.answer}
                                         </div>
-                                    </motion.div>
-                                )}
-                            </AnimatePresence>
-                        </div>
-                    ))}
+                                    </div>
+                                </div>
+                            </div>
+                        );
+                    })}
                 </div>
 
                 {/* CTAs — GSAP scroll reveal */}
@@ -138,10 +133,12 @@ export function FAQPreviewSection() {
                     className="text-center mt-10 md:mt-12 space-y-4"
                     suppressHydrationWarning
                 >
-                    <Link href="/faq">
-                        <Button variant="outline" size="lg" icon={<ArrowRight size={20} />} iconPosition="right" className="w-full sm:w-auto">
-                            View All FAQs
-                        </Button>
+                    <Link
+                        href="/faq"
+                        className="w-full sm:w-auto inline-flex items-center justify-center gap-2 font-medium rounded-lg px-8 py-4 text-lg border-2 border-[var(--color-primary)]/50 backdrop-blur-sm text-[var(--color-primary)] bg-white/10 hover:bg-[var(--color-primary)] hover:text-white hover:border-[var(--color-primary)] transition-all"
+                    >
+                        <span>View All FAQs</span>
+                        <ArrowRight size={20} />
                     </Link>
 
                     {/* Internal Link for SEO */}

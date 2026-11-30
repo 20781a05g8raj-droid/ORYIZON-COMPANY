@@ -57,7 +57,14 @@ export function HowToUseSection() {
                                 >
                                     {step.image ? (
                                         <div className="chamkila-glass group rounded-[2.5rem] w-full h-full aspect-square relative z-10 hover:-translate-y-2 transition-all duration-300 icon-3d-flip overflow-hidden">
-                                            <Image src={step.image} alt={step.title} width={800} height={800} className="w-full h-full object-contain" />
+                                            <Image
+                                                src={step.image}
+                                                alt={step.title}
+                                                width={900}
+                                                height={900}
+                                                sizes="(max-width: 640px) 100vw, (max-width: 1024px) 50vw, 33vw"
+                                                className="w-full h-full object-contain"
+                                            />
                                             {/* Step Number overlay */}
                                             <motion.div
                                                 whileHover={{ scale: 1.2, rotateZ: 10 }}

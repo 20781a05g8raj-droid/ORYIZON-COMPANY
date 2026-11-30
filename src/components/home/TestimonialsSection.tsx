@@ -11,12 +11,14 @@ import { TiltCard } from '@/components/ui/animations/TiltCard';
 import { SplitTextReveal } from '@/components/ui/animations/SplitTextReveal';
 import { useCardFlyInStagger } from '@/hooks/useScrollReveal';
 
-export function TestimonialsSection() {
-    const [testimonials, setTestimonials] = useState<Testimonial[]>([]);
-    const [currentIndex, setCurrentIndex] = useState(0);
-    const [loading, setLoading] = useState(true);
+interface TestimonialsSectionProps {
+    initialTestimonials?: Testimonial[];
+}
 
-    // (header now uses SplitTextReveal inline — no ref needed)
+export function TestimonialsSection({ initialTestimonials }: TestimonialsSectionProps) {
+    const [testimonials, setTestimonials] = useState<Testimonial[]>(initialTestimonials || []);
+    const [currentIndex, setCurrentIndex] = useState(0);
+    const [loading, setLoading] = useState(!initialTestimonials);
 
     // GSAP scroll reveal for the testimonial card
     const testimonialCardRef = useCardFlyInStagger<HTMLDivElement>({
@@ -32,10 +34,17 @@ export function TestimonialsSection() {
     });
 
     useEffect(() => {
+        if (initialTestimonials && initialTestimonials.length > 0) return;
+
         async function fetchTestimonials() {
             try {
                 const data = await getFeaturedTestimonials();
-                setTestimonials(data);
+                setTestimonials(
+                    data.map((t) => ({
+                        ...t,
+                        comment: t.comment.replace(/Moringa Pure/gi, 'Oryizon'),
+                    }))
+                );
             } catch (error) {
                 console.error('Failed to fetch testimonials:', error);
             } finally {
@@ -43,7 +52,7 @@ export function TestimonialsSection() {
             }
         }
         fetchTestimonials();
-    }, []);
+    }, [initialTestimonials]);
 
     const nextTestimonial = () => {
         if (testimonials.length === 0) return;
@@ -83,8 +92,8 @@ export function TestimonialsSection() {
                         </SplitTextReveal>
                     </h2>
                     <p className="text-[var(--color-text-light)] max-w-2xl mx-auto text-[15px] md:text-lg leading-relaxed">
-                        Join thousands of satisfied customers who have transformed their health
-                        with Moringa Pure.
+                        Join thousands of satisfied customers who have made Oryizon part of
+                        their daily wellness routine.
                     </p>
                 </div>
 
@@ -174,44 +183,46 @@ export function TestimonialsSection() {
 
                     {/* Navigation */}
                     <div className="flex items-center justify-center gap-5 mt-8 md:mt-12" suppressHydrationWarning>
-                        <motion.button
-                            whileHover={{ scale: 1.15 }}
-                            whileTap={{ scale: 0.9 }}
+                        <button
+                            type="button"
                             onClick={prevTestimonial}
-                            className="w-12 h-12 md:w-14 md:h-14 rounded-full bg-white text-[var(--color-text)] shadow-3d flex items-center justify-center transition-all hover:bg-[var(--color-primary)] hover:text-white active:bg-[var(--color-primary)] active:text-white min-w-[48px] min-h-[48px]"
+                            aria-label="Previous testimonial"
+                            className="w-12 h-12 md:w-14 md:h-14 rounded-full bg-white text-[var(--color-text)] shadow-3d flex items-center justify-center transition-all hover:scale-110 hover:bg-[var(--color-primary)] hover:text-white active:scale-95 min-w-[48px] min-h-[48px]"
                         >
                             <ChevronLeft size={22} />
-                        </motion.button>
+                        </button>
 
                         {/* Dots */}
                         <div className="flex gap-2.5" suppressHydrationWarning>
                             {testimonials.map((_, index) => (
                                 <button
                                     key={index}
+                                    type="button"
+                                    aria-label={`View testimonial ${index + 1}`}
                                     onClick={() => setCurrentIndex(index)}
                                     className={`h-2.5 rounded-full transition-all duration-300 min-h-[10px] ${index === currentIndex ? 'w-8 bg-gradient-to-r from-[var(--color-primary)] to-[var(--color-primary-light)]' : 'w-2.5 bg-[var(--color-primary)]/20 hover:bg-[var(--color-primary)]/40'}`}
                                 />
                             ))}
                         </div>
 
-                        <motion.button
-                            whileHover={{ scale: 1.15 }}
-                            whileTap={{ scale: 0.9 }}
+                        <button
+                            type="button"
                             onClick={nextTestimonial}
-                            className="w-12 h-12 md:w-14 md:h-14 rounded-full bg-white text-[var(--color-text)] shadow-3d flex items-center justify-center transition-all hover:bg-[var(--color-primary)] hover:text-white active:bg-[var(--color-primary)] active:text-white min-w-[48px] min-h-[48px]"
+                            aria-label="Next testimonial"
+                            className="w-12 h-12 md:w-14 md:h-14 rounded-full bg-white text-[var(--color-text)] shadow-3d flex items-center justify-center transition-all hover:scale-110 hover:bg-[var(--color-primary)] hover:text-white active:scale-95 min-w-[48px] min-h-[48px]"
                         >
                             <ChevronRight size={22} />
-                        </motion.button>
+                        </button>
                     </div>
                 </div>
 
                 {/* Stats — GSAP staggered scroll reveal */}
                 <div ref={statsRef} className="mt-16 md:mt-32 grid grid-cols-2 lg:grid-cols-4 gap-6 md:gap-14" suppressHydrationWarning>
                     {[
-                        { value: '10,000+', label: 'Happy Customers', gradient: 'from-emerald-500 to-emerald-700' },
-                        { value: '4.8/5', label: 'Average Rating', gradient: 'from-amber-500 to-amber-700' },
-                        { value: '98%', label: 'Would Recommend', gradient: 'from-violet-500 to-violet-700' },
-                        { value: '1,200+', label: 'Reviews', gradient: 'from-teal-500 to-teal-700' },
+                        { value: '100%', label: 'Pure Organic Leaf', gradient: 'from-emerald-500 to-emerald-700' },
+                        { value: '90+', label: 'Essential Nutrients', gradient: 'from-amber-500 to-amber-700' },
+                        { value: '7-Day', label: 'Return Guarantee', gradient: 'from-violet-500 to-violet-700' },
+                        { value: '24-48h', label: 'Fast Dispatch', gradient: 'from-teal-500 to-teal-700' },
                     ].map((stat, index) => (
                         <div key={index}>
                             <TiltCard tiltStrength={12} scale={1.05} className="rounded-3xl">

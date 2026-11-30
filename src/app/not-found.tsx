@@ -135,10 +135,12 @@ export default function NotFound() {
                         justifyContent: 'center'
                     }}
                 >
-                    <Link href="/">
-                        <Button variant="primary" size="lg" icon={<Home size={20} />}>
-                            Return Home
-                        </Button>
+                    <Link
+                        href="/"
+                        className="inline-flex items-center justify-center gap-2 px-8 py-4 text-lg font-medium rounded-lg bg-[var(--color-primary)] text-white hover:bg-[var(--color-primary-dark)] transition-colors"
+                    >
+                        <Home size={20} />
+                        <span>Return Home</span>
                     </Link>
                     <Button
                         variant="outline"

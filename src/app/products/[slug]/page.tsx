@@ -1,81 +1,87 @@
 import type { Metadata } from 'next';
-import { getProductBySlug as getLocalProductBySlug, products as localProducts } from '@/data/products';
-import { getProductBySlug } from '@/lib/api/products';
+import { notFound } from 'next/navigation';
+import {
+    getPublicProductBySlug,
+    getPublicProducts,
+    getPublicProductReviews,
+} from '@/lib/data/public';
 import { ProductDetailClient } from '@/components/products/ProductDetailClient';
+import { SITE_URL, absoluteUrl } from '@/lib/site';
+
+export const revalidate = 3600;
+
+export async function generateStaticParams() {
+    const products = await getPublicProducts();
+    return products.map((p) => ({ slug: p.slug }));
+}
 
 interface Props {
     params: Promise<{ slug: string }>;
 }
 
-export async function generateMetadata({ params }: Props): Promise<Metadata> {
-    const { slug } = await params;
+function getPackMeta(slug: string, name: string, price: number) {
+    const lowerSlug = slug.toLowerCase();
+    const lowerName = name.toLowerCase();
 
-    // Fetch product data
-    let product = await getProductBySlug(slug).catch(() => null);
-    if (!product) {
-        product = (getLocalProductBySlug(slug) as any) || null;
-    }
-
-    if (!product) {
+    if (lowerSlug.includes('500g') || lowerName.includes('500g') || lowerName.includes('2x')) {
         return {
-            title: 'Product Not Found | Oryizon',
-            description: 'The requested organic moringa product could not be found.',
+            title: `Organic Moringa Powder - 500g Value Pack (₹${price})`,
+            description: `Save 25% on our 500g (2x 250g) organic moringa powder pack at ₹${price} with free shipping. Lab-tested, FSSAI certified purity.`,
+        };
+    }
+    if (lowerSlug.includes('250g') || lowerName.includes('250g')) {
+        return {
+            title: `Organic Moringa Powder - 250g Best Seller (₹${price})`,
+            description: `Buy 250g organic moringa leaf powder at ₹${price}. Shade-dried, FSSAI certified & lab tested for daily energy and wellness.`,
+        };
+    }
+    if (lowerSlug.includes('100g') || lowerName.includes('100g')) {
+        return {
+            title: `Organic Moringa Powder - 100g Trial Pack (₹${price})`,
+            description: `Try 100g pure organic moringa leaf powder at ₹${price}. Shade-dried, FSSAI certified & lab tested. Fast delivery across India & Nepal.`,
         };
     }
 
-    // High-CTR, search-intent driven title matching trending searches
-    let seoTitle = `Buy 100% Pure Organic Moringa Powder Online | Best Price | Oryizon`;
-    const lowerSlug = slug.toLowerCase();
-    const lowerName = product.name.toLowerCase();
+    return {
+        title: `${name} (₹${price})`,
+        description: `Shop ${name} at ₹${price}. 100% pure shade-dried organic moringa leaf powder, lab-tested & FSSAI certified across India & Nepal.`,
+    };
+}
 
-    if (lowerSlug.includes('250g') || lowerName.includes('250g')) {
-        seoTitle = `Buy 100% Pure Organic Moringa Powder (250g) Online | Oryizon`;
-    } else if (lowerSlug.includes('500g') || lowerName.includes('500g')) {
-        seoTitle = `Buy Pure Organic Moringa Powder (500g Value Combo) Online | Oryizon`;
-    } else if (lowerSlug.includes('100g') || lowerName.includes('100g')) {
-        seoTitle = `Buy 100% Pure Organic Moringa Powder (100g) Online | Oryizon`;
-    } else if (lowerSlug.includes('capsule')) {
-        seoTitle = `Buy Organic Moringa Capsules Online | Best Price | Oryizon`;
-    } else if (lowerSlug.includes('tea')) {
-        seoTitle = `Buy Organic Moringa Herbal Tea Online | Detox & Immunity | Oryizon`;
+export async function generateMetadata({ params }: Props): Promise<Metadata> {
+    const { slug } = await params;
+    const product = await getPublicProductBySlug(slug);
+
+    if (!product) {
+        return {
+            title: 'Product Not Found',
+            description: 'The requested organic moringa product could not be found.',
+            robots: { index: false, follow: true },
+        };
     }
 
     const price = Number(product.price) || 299;
-    const seoDescription = `Buy ${product.name} online at best price (₹${price}). 100% pure organic moringa leaf powder with fast delivery across India, Bihar & Nepal. Lab tested, antioxidant rich & certified organic. Order now!`;
+    const { title: seoTitle, description: seoDescription } = getPackMeta(
+        slug,
+        product.name,
+        price
+    );
 
-    const productImages = product.images && product.images.length > 0
-        ? product.images.map((img: string) => {
-            if (img.startsWith('http') || img.startsWith('/')) return img;
-            return `https://oryizon.com/images/products/${img}`;
-        })
-        : ['https://oryizon.com/images/products/product-1.png'];
+    const productImages =
+        product.images && product.images.length > 0
+            ? product.images.map((img) => absoluteUrl(img))
+            : [`${SITE_URL}/images/products/product-1.png`];
 
-    const canonicalUrl = `https://oryizon.com/products/${slug}`;
+    const canonicalUrl = `${SITE_URL}/products/${slug}`;
 
     return {
         title: seoTitle,
         description: seoDescription,
-        keywords: [
-            "Buy organic moringa powder online",
-            "Pure moringa leaf powder 250g",
-            "Moringa powder 500g",
-            "Best organic moringa powder price",
-            "Moringa powder in Nepal",
-            "Moringa powder in Bihar",
-            "Moringa powder India",
-            "100% pure organic moringa powder",
-            "organic moringa leaf powder price",
-            "moringa powder Patna Bihar",
-            "moringa powder Kathmandu Nepal",
-            "buy moringa powder online India",
-            "natural immunity booster superfood",
-            product.name,
-        ],
         alternates: {
             canonical: canonicalUrl,
         },
         openGraph: {
-            title: seoTitle,
+            title: `${seoTitle} | Oryizon`,
             description: seoDescription,
             url: canonicalUrl,
             siteName: 'Oryizon',
@@ -86,13 +92,13 @@ export async function generateMetadata({ params }: Props): Promise<Metadata> {
                     url: productImages[0],
                     width: 1000,
                     height: 1000,
-                    alt: seoTitle,
+                    alt: `${seoTitle} - Oryizon`,
                 },
             ],
         },
         twitter: {
             card: 'summary_large_image',
-            title: seoTitle,
+            title: `${seoTitle} | Oryizon`,
             description: seoDescription,
             images: [productImages[0]],
         },
@@ -101,26 +107,52 @@ export async function generateMetadata({ params }: Props): Promise<Metadata> {
 
 export default async function ProductPage({ params }: Props) {
     const { slug } = await params;
+    const product = await getPublicProductBySlug(slug);
 
-    let product = await getProductBySlug(slug).catch(() => null);
     if (!product) {
-        product = (getLocalProductBySlug(slug) as any) || null;
+        notFound();
     }
 
-    const price = product ? Number(product.price) : 299;
-    const productName = product ? product.name : 'Organic Moringa Powder';
-    const productDesc = product?.description || '100% Pure Organic Moringa Leaf Powder';
-    const productImages = product?.images && product.images.length > 0
-        ? product.images.map((img: string) => img.startsWith('http') || img.startsWith('/') ? img : `https://oryizon.com/images/products/${img}`)
-        : ['https://oryizon.com/images/products/product-1.png'];
+    const [allProducts, reviews] = await Promise.all([
+        getPublicProducts(),
+        getPublicProductReviews(product.id),
+    ]);
 
-    // Google Rich Snippets JSON-LD Structured Data
-    const productJsonLd = {
-        '@context': 'https://schema.org/',
+    const relatedProducts = allProducts
+        .filter((p) => p.id !== product.id)
+        .slice(0, 3);
+
+    const packOptions = [...allProducts]
+        .filter((p) => p.slug.includes('organic-moringa-powder'))
+        .sort((a, b) => Number(a.price) - Number(b.price));
+
+    const price = Number(product.price) || 299;
+    const productImages =
+        product.images && product.images.length > 0
+            ? product.images.map((img) => absoluteUrl(img))
+            : [`${SITE_URL}/images/products/product-1.png`];
+
+    const shippingCost = price >= 499 ? 0 : 50;
+    const reviewCount = reviews.length;
+    const avgRating =
+        reviewCount > 0
+            ? Number(
+                  (
+                      reviews.reduce((sum, r) => sum + r.rating, 0) / reviewCount
+                  ).toFixed(1)
+              )
+            : null;
+
+    const productJsonLd: Record<string, unknown> = {
+        '@context': 'https://schema.org',
         '@type': 'Product',
-        name: productName,
+        '@id': `${SITE_URL}/products/${slug}#product`,
+        name: product.name,
         image: productImages,
-        description: productDesc,
+        description:
+            product.description ||
+            product.short_description ||
+            '100% Pure Shade-Dried Organic Moringa Oleifera Leaf Powder',
         sku: `ORY-${slug.toUpperCase()}`,
         mpn: `ORYIZON-${slug.toUpperCase()}`,
         brand: {
@@ -129,21 +161,25 @@ export default async function ProductPage({ params }: Props) {
         },
         offers: {
             '@type': 'Offer',
-            url: `https://oryizon.com/products/${slug}`,
+            url: `${SITE_URL}/products/${slug}`,
             priceCurrency: 'INR',
             price: price,
             priceValidUntil: '2027-12-31',
             itemCondition: 'https://schema.org/NewCondition',
-            availability: 'https://schema.org/InStock',
+            availability: product.in_stock
+                ? 'https://schema.org/InStock'
+                : 'https://schema.org/OutOfStock',
             seller: {
-                '@type': 'Organization',
-                name: 'Oryizon',
+                '@id': `${SITE_URL}/#organization`,
+            },
+            hasMerchantReturnPolicy: {
+                '@id': `${SITE_URL}/#return-policy`,
             },
             shippingDetails: {
                 '@type': 'OfferShippingDetails',
                 shippingRate: {
                     '@type': 'MonetaryAmount',
-                    value: 0,
+                    value: shippingCost,
                     currency: 'INR',
                 },
                 shippingDestination: [
@@ -160,27 +196,30 @@ export default async function ProductPage({ params }: Props) {
                     '@type': 'ShippingDeliveryTime',
                     handlingTime: {
                         '@type': 'QuantitativeValue',
-                        minValue: 0,
-                        maxValue: 1,
+                        minValue: 1,
+                        maxValue: 2,
                         unitCode: 'DAY',
                     },
                     transitTime: {
                         '@type': 'QuantitativeValue',
-                        minValue: 2,
-                        maxValue: 5,
+                        minValue: 3,
+                        maxValue: 10,
                         unitCode: 'DAY',
                     },
                 },
             },
         },
-        aggregateRating: {
-            '@type': 'AggregateRating',
-            ratingValue: '4.9',
-            reviewCount: '124',
-            bestRating: '5',
-            worstRating: '1',
-        },
     };
+
+    if (reviewCount > 0 && avgRating !== null) {
+        productJsonLd.aggregateRating = {
+            '@type': 'AggregateRating',
+            ratingValue: avgRating,
+            reviewCount: reviewCount,
+            bestRating: 5,
+            worstRating: 1,
+        };
+    }
 
     const breadcrumbJsonLd = {
         '@context': 'https://schema.org',
@@ -190,19 +229,19 @@ export default async function ProductPage({ params }: Props) {
                 '@type': 'ListItem',
                 position: 1,
                 name: 'Home',
-                item: 'https://oryizon.com',
+                item: `${SITE_URL}/`,
             },
             {
                 '@type': 'ListItem',
                 position: 2,
                 name: 'Products',
-                item: 'https://oryizon.com/products',
+                item: `${SITE_URL}/products`,
             },
             {
                 '@type': 'ListItem',
                 position: 3,
-                name: productName,
-                item: `https://oryizon.com/products/${slug}`,
+                name: product.name,
+                item: `${SITE_URL}/products/${slug}`,
             },
         ],
     };
@@ -217,7 +256,13 @@ export default async function ProductPage({ params }: Props) {
                 type="application/ld+json"
                 dangerouslySetInnerHTML={{ __html: JSON.stringify(breadcrumbJsonLd) }}
             />
-            <ProductDetailClient initialSlug={slug} />
+            <ProductDetailClient
+                initialSlug={slug}
+                initialProduct={product}
+                initialRelatedProducts={relatedProducts}
+                initialReviews={reviews}
+                packOptions={packOptions}
+            />
         </>
     );
 }

@@ -2,6 +2,22 @@ import { createServerClient } from '@supabase/ssr'
 import { NextResponse, type NextRequest } from 'next/server'
 
 export async function middleware(request: NextRequest) {
+    const host = request.headers.get('host') || ''
+    const isPreviewHost = host.endsWith('.vercel.app')
+    const path = request.nextUrl.pathname
+
+    const isProtectedOrAuthRoute =
+        path.startsWith('/admin') || path.startsWith('/account')
+
+    // Fast path for public pages: do not touch cookies or Supabase auth
+    if (!isProtectedOrAuthRoute) {
+        const res = NextResponse.next()
+        if (isPreviewHost) {
+            res.headers.set('X-Robots-Tag', 'noindex, nofollow')
+        }
+        return res
+    }
+
     let response = NextResponse.next({
         request: {
             headers: request.headers,
@@ -63,8 +79,6 @@ export async function middleware(request: NextRequest) {
         })
     }
 
-    const path = request.nextUrl.pathname
-
     // PROTECTED ROUTES: /admin/* (except /admin/login) AND /account
     if ((path.startsWith('/admin') && !path.startsWith('/admin/login')) || path.startsWith('/account')) {
         if (!user) {
@@ -82,12 +96,15 @@ export async function middleware(request: NextRequest) {
         }
     }
 
+    if (isPreviewHost) {
+        response.headers.set('X-Robots-Tag', 'noindex, nofollow')
+    }
+
     return response
 }
 
 export const config = {
     matcher: [
-        '/admin/:path*',
-        '/account/:path*',
+        '/((?!_next/static|_next/image|favicon.ico|.*\\.(?:svg|png|jpg|jpeg|gif|webp|ico)$).*)',
     ],
 }

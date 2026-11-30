@@ -607,12 +607,7 @@
   100% { left: 200%; }
 }
 
-/* ===== Custom Cursor (Desktop Only) ===== */
-@media (pointer: fine) {
-  *, *::before, *::after {
-    cursor: none !important;
-  }
-}
+/* ===== Native Cursor (Preserved for Accessibility & INP) ===== */
 
 /* ===== Lenis Smooth Scroll ===== */
 html.lenis, html.lenis body {

@@ -9,7 +9,7 @@ export const moringaDietContent = `
         <span class="text-2xl">💡</span>
         <h3 class="font-heading text-xl font-semibold text-[var(--color-primary-dark)]">Quick Answer: How do you include moringa in your daily diet?</h3>
     </div>
-    <p class="mb-0 text-[var(--color-text)] leading-relaxed">The easiest way to include moringa in your daily diet is to add 1 teaspoon of <a href="/products/organic-moringa-powder" class="text-[var(--color-primary)] font-semibold hover:underline">organic moringa powder</a> to your morning smoothie, stir it into warm water with lemon and honey, or sprinkle it over salads and soups. Start with ½ teaspoon and gradually increase to 1-2 tablespoons per day for optimal benefits.</p>
+    <p class="mb-0 text-[var(--color-text)] leading-relaxed">The easiest way to include moringa in your daily diet is to add 1 teaspoon of <a href="/products/organic-moringa-powder-250g" class="text-[var(--color-primary)] font-semibold hover:underline">organic moringa powder</a> to your morning smoothie, stir it into warm water with lemon and honey, or sprinkle it over salads and soups. Start with ½ teaspoon and gradually increase to 1-2 tablespoons per day for optimal benefits.</p>
 </div>
 
 <img src="/images/blog/moringa-daily-diet-hero.png" alt="Various dishes and drinks made with moringa powder - smoothies, teas, and meals" class="w-full h-auto rounded-2xl my-8 shadow-lg" />
@@ -476,9 +476,9 @@ export const moringaDietContent = `
         <h3 class="font-heading text-2xl md:text-3xl font-bold mb-3">Ready to Make Moringa Part of Your Daily Routine?</h3>
         <p class="mb-6 text-white/90 text-lg leading-relaxed">Start your wellness journey with ORYIZON's 100% organic, lab-tested moringa products. Sourced from the Himalayas, trusted by 1,200+ happy customers across India & Nepal.</p>
         <div class="flex flex-wrap gap-3">
-            <a href="/products/organic-moringa-powder-250g" class="inline-block bg-white text-[var(--color-primary)] font-bold py-3 px-8 rounded-full shadow-lg hover:shadow-xl hover:scale-105 transition-all duration-300">Shop 250g Powder (₹299)</a>
-            <a href="/products/organic-moringa-powder-500g" class="inline-block bg-emerald-800 text-white font-bold py-3 px-8 rounded-full shadow-lg hover:shadow-xl hover:scale-105 transition-all duration-300">Shop 500g Value Pack (₹549)</a>
-            <a href="/products/moringa-capsules" class="inline-block bg-white/20 text-white font-bold py-3 px-8 rounded-full border border-white/30 hover:bg-white/30 hover:scale-105 transition-all duration-300">Moringa Capsules →</a>
+            <a href="/products/organic-moringa-powder-250g" class="inline-block bg-white text-[var(--color-primary)] font-bold py-3 px-8 rounded-full shadow-lg hover:shadow-xl hover:scale-105 transition-all duration-300">Shop 250g Powder</a>
+            <a href="/products/organic-moringa-powder-500g" class="inline-block bg-emerald-800 text-white font-bold py-3 px-8 rounded-full shadow-lg hover:shadow-xl hover:scale-105 transition-all duration-300">Shop 500g Value Pack</a>
+            <a href="/products" class="inline-block bg-white/20 text-white font-bold py-3 px-8 rounded-full border border-white/30 hover:bg-white/30 hover:scale-105 transition-all duration-300">View All Packs →</a>
         </div>
     </div>
 </div>

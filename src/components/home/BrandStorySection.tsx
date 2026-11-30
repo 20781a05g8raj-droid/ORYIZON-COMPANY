@@ -59,11 +59,11 @@ export function BrandStorySection() {
                         <TiltCard tiltStrength={6} scale={1.02} className="rounded-3xl">
                             <div className="relative aspect-[4/3] rounded-3xl overflow-hidden bg-gradient-to-br from-[var(--color-primary-light)] to-[var(--color-primary)] shadow-3d" suppressHydrationWarning>
                                 <Image 
-                                    src="/From%20Our%20Farm%20to%20Your%20Table.png" 
-                                    alt="From Our Farm to Your Table"
+                                    src="/from-our-farm-to-your-table.png" 
+                                    alt="From Our Farm to Your Table — Oryizon Organic Moringa"
                                     fill
+                                    sizes="(max-width: 1024px) 100vw, 50vw"
                                     className="object-cover transition-transform duration-700 hover:scale-105"
-                                    priority
                                 />
 
                                 {/* Decorative Elements */}
@@ -125,7 +125,7 @@ export function BrandStorySection() {
                                 thrived for centuries.
                             </p>
                             <p>
-                                Every batch of Moringa Pure is carefully harvested at peak nutrition,
+                                Every batch of Oryizon Moringa is carefully harvested at peak nutrition,
                                 gently dried to preserve potency, and tested by third-party labs.
                                 From farm to table, we ensure the highest quality standards.
                             </p>
@@ -158,12 +158,12 @@ export function BrandStorySection() {
 
                         {/* CTA */}
                         <div className="mt-8 md:mt-10" suppressHydrationWarning>
-                            <Link href="/about">
-                                <motion.div whileHover={{ scale: 1.04 }} whileTap={{ scale: 0.96 }}>
-                                    <Button variant="primary" size="lg" icon={<ArrowRight size={20} />} iconPosition="right" className="w-full sm:w-auto rounded-2xl h-14 glow-cta">
-                                        Read Our Full Story
-                                    </Button>
-                                </motion.div>
+                            <Link
+                                href="/about"
+                                className="w-full sm:w-auto rounded-2xl h-14 px-8 text-lg font-medium inline-flex items-center justify-center gap-2 bg-[var(--color-primary)]/90 backdrop-blur-md border border-white/20 text-white hover:bg-[var(--color-primary)] glow-cta shadow-[0_8px_32px_rgba(0,0,0,0.12)] transition-all hover:scale-[1.03] active:scale-[0.98]"
+                            >
+                                <span>Read Our Full Story</span>
+                                <ArrowRight size={20} />
                             </Link>
                         </div>
                     </div>

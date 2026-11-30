@@ -63,8 +63,8 @@ export const faqs: FAQ[] = [
     },
     {
         id: '11',
-        question: 'Do you ship internationally?',
-        answer: 'Currently, we ship within India only. We offer free shipping on orders above ₹499. Standard delivery takes 5-7 business days, and express delivery takes 2-3 business days. We are working on expanding our shipping to other countries soon!',
+        question: 'Do you ship across India, Bihar, and Nepal?',
+        answer: 'Yes! We dispatch directly from Raxaul, Bihar across all of India and Nepal. We offer free shipping on orders above ₹499 (₹50 standard shipping below ₹499). Bihar and Metro cities deliver in 2-5 business days, Pan-India in 5-10 business days, and Nepal (Kathmandu, Birgunj, Pokhara & major cities) in 3-7 business days.',
         category: 'Shipping',
     },
     {
